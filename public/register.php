@@ -36,6 +36,9 @@ $phoneInput = trim((string)($_POST['phone'] ?? ''));
 $username = trim((string)($_POST['username'] ?? ''));
 $password = (string)($_POST['password'] ?? '');
 $consent = isset($_POST['consent']);
+$locationConsent = isset($_POST['location_consent']);
+$gpsLatInput = trim((string)($_POST['gps_lat'] ?? ''));
+$gpsLonInput = trim((string)($_POST['gps_lon'] ?? ''));
 
 if ($first === '' || $last === '' || $city === '' || !isset($countries[$country]) || !$consent ||
     mb_strlen($first) > 80 || mb_strlen($last) > 80 || mb_strlen($city) > 100 || mb_strlen($neighborhood) > 100) {
@@ -61,13 +64,33 @@ if (!preg_match('/^[0-9]{6,14}$/', $digits) || $digits[0] === '0') {
 $phone = $countries[$country] . $digits;
 $passwordHash = password_hash($password, PASSWORD_DEFAULT);
 
+// Save only consent-based connection data and reduced-precision coordinates.
+$ipAddress = null;
+$gpsLat = null;
+$gpsLon = null;
+if ($locationConsent) {
+    $remoteIp = (string)($_SERVER['REMOTE_ADDR'] ?? '');
+    if (filter_var($remoteIp, FILTER_VALIDATE_IP)) {
+        $ipAddress = $remoteIp;
+    }
+    if ($gpsLatInput !== '' && $gpsLonInput !== '' &&
+        is_numeric($gpsLatInput) && is_numeric($gpsLonInput)) {
+        $latValue = (float)$gpsLatInput;
+        $lonValue = (float)$gpsLonInput;
+        if ($latValue >= -90 && $latValue <= 90 && $lonValue >= -180 && $lonValue <= 180) {
+            $gpsLat = number_format(round($latValue, 2), 2, '.', '');
+            $gpsLon = number_format(round($lonValue, 2), 2, '.', '');
+        }
+    }
+}
+
 try {
     $stmt = $pdo->prepare(
         'INSERT INTO registrations
-        (first_name,last_name,username,password_hash,country,phone,email,consent_privacy,city,neighborhood)
-        VALUES (?,?,?,?,?,?,NULL,1,?,?)'
+        (first_name,last_name,username,password_hash,country,phone,email,consent_privacy,city,neighborhood,location_consent,registration_ip,gps_lat_approx,gps_lon_approx)
+        VALUES (?,?,?,?,?,?,NULL,1,?,?,?,?,?,?)'
     );
-    $stmt->execute([$first,$last,$username,$passwordHash,$country,$phone,$city,$neighborhood !== '' ? $neighborhood : null]);
+    $stmt->execute([$first,$last,$username,$passwordHash,$country,$phone,$city,$neighborhood !== '' ? $neighborhood : null,$locationConsent ? 1 : 0,$ipAddress,$gpsLat,$gpsLon]);
 } catch (PDOException $e) {
     if ($e->getCode() === '23000') {
         registration_fail('این نام کاربری قبلاً ثبت شده است؛ یک نام کاربری دیگر انتخاب کنید.');
