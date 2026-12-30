@@ -1,0 +1,11 @@
+app/config/database.php
+storage/*
+tools/create_admin.php
+*.backup
+*.backup*
+*.bak
+*.bak*
+*.before-*
+*.gps-backup
+*.location-backup
+*backup*
