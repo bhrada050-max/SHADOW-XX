@@ -1,0 +1,48 @@
+-- SHADOW-X database compatibility migration
+-- Take a database backup before running this file.
+-- Run once against the same database used by app/config/database.php.
+
+DELIMITER //
+CREATE PROCEDURE shadowx_apply_migration()
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1 FROM INFORMATION_SCHEMA.COLUMNS
+        WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'registrations' AND COLUMN_NAME = 'password_hash'
+    ) THEN
+        ALTER TABLE registrations ADD COLUMN password_hash VARCHAR(255) NULL AFTER username;
+    END IF;
+
+    IF NOT EXISTS (
+        SELECT 1 FROM INFORMATION_SCHEMA.COLUMNS
+        WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'registrations' AND COLUMN_NAME = 'city'
+    ) THEN
+        ALTER TABLE registrations ADD COLUMN city VARCHAR(100) NULL AFTER consent_privacy;
+    END IF;
+
+    IF NOT EXISTS (
+        SELECT 1 FROM INFORMATION_SCHEMA.COLUMNS
+        WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'registrations' AND COLUMN_NAME = 'neighborhood'
+    ) THEN
+        ALTER TABLE registrations ADD COLUMN neighborhood VARCHAR(100) NULL AFTER city;
+    END IF;
+
+    CREATE TABLE IF NOT EXISTS public_reports (
+        id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+        report_number VARCHAR(40) NOT NULL UNIQUE,
+        country VARCHAR(100) NOT NULL,
+        contact_phone VARCHAR(40) NULL,
+        contact_email VARCHAR(190) NULL,
+        title VARCHAR(200) NOT NULL,
+        description TEXT NOT NULL,
+        evidence_link VARCHAR(1000) NULL,
+        consent TINYINT(1) NOT NULL DEFAULT 0,
+        status VARCHAR(20) NOT NULL DEFAULT 'pending',
+        reviewed_at TIMESTAMP NULL DEFAULT NULL,
+        created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        INDEX idx_public_reports_status_created (status, created_at)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+END//
+DELIMITER ;
+
+CALL shadowx_apply_migration();
+DROP PROCEDURE shadowx_apply_migration;
