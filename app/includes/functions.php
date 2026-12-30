@@ -5,7 +5,7 @@ declare(strict_types=1);
 header('X-Robots-Tag: noindex, nofollow, noarchive, nosnippet', true);
 header('X-Content-Type-Options: nosniff');
 header('Referrer-Policy: strict-origin-when-cross-origin');
-header('Permissions-Policy: geolocation=(), camera=(), microphone=()');
+header('Permissions-Policy: geolocation=(self), camera=(), microphone=()');
 
 if (session_status() !== PHP_SESSION_ACTIVE) {
     $secure = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off');
