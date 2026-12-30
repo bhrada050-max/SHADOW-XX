@@ -37,6 +37,25 @@ $username = trim((string)($_POST['username'] ?? ''));
 $password = (string)($_POST['password'] ?? '');
 $consent = isset($_POST['consent']);
 $locationConsent = isset($_POST['location_consent']);
+$inviteToken = trim((string)($_POST['invite_token'] ?? ''));
+$teamConsent = isset($_POST['team_consent']);
+$inviterId = null;
+
+if ($inviteToken !== '') {
+    if (!preg_match('/^[a-f0-9]{48}$/', $inviteToken) || !$teamConsent) {
+        registration_fail('برای پیوستن به گروه دعوت‌کننده، تأیید آگاهانه شما لازم است.');
+    }
+    $inviteStmt = $pdo->prepare(
+        'SELECT id, inviter_registration_id FROM collaborator_invites
+         WHERE token_hash = ? AND used_at IS NULL AND expires_at > NOW() LIMIT 1'
+    );
+    $inviteStmt->execute([hash('sha256', $inviteToken)]);
+    $inviteRow = $inviteStmt->fetch();
+    if (!$inviteRow) {
+        registration_fail('لینک دعوت نامعتبر، منقضی یا قبلاً استفاده شده است.');
+    }
+    $inviterId = (int)$inviteRow['inviter_registration_id'];
+}
 $gpsLatInput = trim((string)($_POST['gps_lat'] ?? ''));
 $gpsLonInput = trim((string)($_POST['gps_lon'] ?? ''));
 
@@ -90,7 +109,14 @@ try {
         (first_name,last_name,username,password_hash,country,phone,email,consent_privacy,city,neighborhood,location_consent,registration_ip,gps_lat_approx,gps_lon_approx)
         VALUES (?,?,?,?,?,?,NULL,1,?,?,?,?,?,?)'
     );
-    $stmt->execute([$first,$last,$username,$passwordHash,$country,$phone,$city,$neighborhood !== '' ? $neighborhood : null,$locationConsent ? 1 : 0,$ipAddress,$gpsLat,$gpsLon]);
+    $stmt->execute([$first,$last,$username,$passwordHash,$country,$phone,$city,$neighborhood !== '' ? $neighborhood : null,$locationConsent ? 1 : 0,$ipAddress,$gpsLat,$gpsLon,$inviterId]);
+    if ($inviterId !== null) {
+        $useInvite = $pdo->prepare('UPDATE collaborator_invites SET used_at = NOW() WHERE token_hash = ? AND used_at IS NULL AND expires_at > NOW()');
+        $useInvite->execute([hash('sha256', $inviteToken)]);
+        if ($useInvite->rowCount() !== 1) {
+            throw new RuntimeException('Invitation was already used.');
+        }
+    }
 } catch (PDOException $e) {
     if ($e->getCode() === '23000') {
         registration_fail('این نام کاربری قبلاً ثبت شده است؛ یک نام کاربری دیگر انتخاب کنید.');
