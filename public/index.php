@@ -25,6 +25,12 @@ label{display:block;font-size:13px;margin:13px 0 5px;color:#c5d5e5}
 .hint{font-size:11px;color:#91a9c1;margin:4px 0}
 .consent{display:flex;gap:9px;font-size:12px;color:#b5c8dc;align-items:flex-start}
 .consent input{width:18px;margin-top:6px}
+.location-card{margin:18px 0;padding:16px;border:1px solid #28617a;border-radius:15px;background:linear-gradient(145deg,#102b3c,#0b1724)}
+.location-card h3{margin:0 0 8px;color:#8ce5ff;font-size:15px}
+.location-status{font-size:12px;color:#a8c6d8;min-height:22px;margin:8px 0}
+.location-consent{display:flex;gap:10px;align-items:flex-start;font-size:12px;line-height:2;color:#d0e2ed}
+.location-consent input{width:19px;height:19px;flex:0 0 auto;margin-top:5px;accent-color:#42d7ff}
+.location-note{font-size:11px;color:#91aabd;line-height:1.9}
 .success{color:#9df2c9;background:#123d32;padding:12px;border-radius:10px}
 body{position:relative;isolation:isolate;background:radial-gradient(ellipse at 15% 10%,#123b4d 0,transparent 36%),radial-gradient(ellipse at 90% 45%,#102b3e 0,transparent 38%),#050c16}
 body:before{content:"";position:fixed;inset:-40%;z-index:-1;pointer-events:none;background:conic-gradient(from 0deg,transparent,#0b617055,transparent,#174c7955,transparent);filter:blur(75px);animation:ambient 28s linear infinite}
@@ -89,6 +95,14 @@ footer{text-align:center;color:#718ba5;font-size:11px;padding:25px}
 <label>رمز عبور</label>
 <input name="password" type="password" minlength="4" maxlength="72" pattern="[A-Za-z0-9@._-]{4,72}" autocomplete="new-password" dir="ltr" required>
 <p class="hint">رمز عبور به‌صورت هش‌شده ذخیره می‌شود و در پنل مدیریت قابل مشاهده نیست.</p>
+<section class="location-card">
+<h3>🛡️ ثبت اختیاری اطلاعات اتصال</h3>
+<p class="location-note">در صورت موافقت، IP عمومی اتصال و موقعیت تقریبی دستگاه (با اجازه جداگانه مرورگر) برای امنیت و بررسی درخواست ذخیره می‌شود. موقعیت دقیق یا نشانی خانه دریافت نمی‌شود. رد کردن این گزینه مانع ثبت‌نام نیست.</p>
+<label class="location-consent"><input type="checkbox" id="locationConsent" name="location_consent" value="1"><span>موافقم IP اتصال و در صورت اجازه مرورگر، موقعیت تقریبی دستگاه من برای بررسی امنیتی درخواست ثبت شود.</span></label>
+<p id="locationStatus" class="location-status" role="status" aria-live="polite">این گزینه اختیاری است.</p>
+<input type="hidden" name="gps_lat" id="gpsLat" value="">
+<input type="hidden" name="gps_lon" id="gpsLon" value="">
+</section>
 <label class="consent">
 <input type="checkbox" name="consent" value="1" required>
 <span>اطلاعاتی را که در این فرم وارد می‌کنم برای مدیریت درخواست همکاری ذخیره می‌شود. موقعیت GPS در این فرم دریافت نمی‌شود. اطلاعات فقط باید برای هدف اعلام‌شده و توسط افراد مجاز استفاده شود.</span>
@@ -120,6 +134,23 @@ footer{text-align:center;color:#718ba5;font-size:11px;padding:25px}
 <script>
 const codes={'ایران':'+98','آلمان':'+49','آمریکا':'+1','ترکیه':'+90','کانادا':'+1','بریتانیا':'+44','فرانسه':'+33','ایتالیا':'+39','اسپانیا':'+34','هلند':'+31','سوئد':'+46','نروژ':'+47','سوئیس':'+41','عراق':'+964','افغانستان':'+93','امارات':'+971','عربستان':'+966','پاکستان':'+92','هند':'+91','استرالیا':'+61'};
 document.getElementById('country').addEventListener('change',function(){document.getElementById('dialCode').textContent=codes[this.value]?'کد کشور: '+codes[this.value]:'ابتدا کشور را انتخاب کنید.';});
+const locationConsent=document.getElementById('locationConsent');
+const locationStatus=document.getElementById('locationStatus');
+const gpsLat=document.getElementById('gpsLat');
+const gpsLon=document.getElementById('gpsLon');
+locationConsent.addEventListener('change',function(){
+  gpsLat.value=''; gpsLon.value='';
+  if(!this.checked){locationStatus.textContent='ثبت IP و موقعیت تقریبی غیرفعال شد.';return;}
+  if(!('geolocation' in navigator)){locationStatus.textContent='مرورگر موقعیت‌یابی را پشتیبانی نمی‌کند؛ در صورت ارسال فرم فقط IP ثبت می‌شود.';return;}
+  locationStatus.textContent='در انتظار اجازه موقعیت‌یابی مرورگر…';
+  navigator.geolocation.getCurrentPosition(function(pos){
+    gpsLat.value=(Math.round(pos.coords.latitude*100)/100).toFixed(2);
+    gpsLon.value=(Math.round(pos.coords.longitude*100)/100).toFixed(2);
+    locationStatus.textContent='موقعیت تقریبی با دقت کاهش‌یافته آماده ثبت است.';
+  },function(){
+    locationStatus.textContent='موقعیت دریافت نشد؛ در صورت ارسال فرم فقط IP ثبت می‌شود.';
+  },{enableHighAccuracy:false,timeout:8000,maximumAge:60000});
+});
 const phoneInput=document.querySelector('input[name="phone"]');
 phoneInput.addEventListener('input',function(){const p='۰۱۲۳۴۵۶۷۸۹',a='٠١٢٣٤٥٦٧٨٩';this.value=this.value.replace(/[۰-۹٠-٩]/g,ch=>{let n=p.indexOf(ch);if(n===-1)n=a.indexOf(ch);return String(n);});});
 </script>
