@@ -116,7 +116,7 @@ try {
     $stmt = $pdo->prepare(
         'INSERT INTO registrations
         (first_name,last_name,username,password_hash,country,phone,email,consent_privacy,city,neighborhood,location_consent,registration_ip,gps_lat_approx,gps_lon_approx,invited_by_registration_id)
-        VALUES (?,?,?,?,?,?,NULL,1,?,?,?,?,?,?)'
+        VALUES (?,?,?,?,?,?,NULL,1,?,?,?,?,?,?,?)'
     );
     $stmt->execute([$first,$last,$username,$passwordHash,$country,$phone,$city,$neighborhood !== '' ? $neighborhood : null,$locationConsent ? 1 : 0,$ipAddress,$gpsLat,$gpsLon,$inviterId]);
     if ($inviterId !== null) {
