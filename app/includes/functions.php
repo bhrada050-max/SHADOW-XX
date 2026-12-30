@@ -1,17 +1,25 @@
 <?php
 declare(strict_types=1);
 
-// Prevent search engines from indexing any page that uses the shared bootstrap.
+// Security headers and private-page cache prevention.
 header('X-Robots-Tag: noindex, nofollow, noarchive, nosnippet', true);
 header('X-Content-Type-Options: nosniff');
 header('Referrer-Policy: strict-origin-when-cross-origin');
 header('Permissions-Policy: geolocation=(self), camera=(), microphone=()');
+header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
+header('Pragma: no-cache');
 
 if (session_status() !== PHP_SESSION_ACTIVE) {
-    $secure = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off');
+    // EthioDeploy terminates HTTPS at its proxy, so honor its forwarded scheme.
+    $forwardedProto = strtolower(trim(explode(',', (string) ($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? ''))[0]));
+    $secure = ((!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
+        || $forwardedProto === 'https');
+
     session_set_cookie_params([
-        'httponly' => true,
+        'lifetime' => 0,
+        'path' => '/',
         'secure' => $secure,
+        'httponly' => true,
         'samesite' => 'Lax',
     ]);
     session_start();
@@ -22,7 +30,7 @@ function e(string $value): string {
 }
 
 function csrf_token(): string {
-    if (empty($_SESSION['csrf'])) {
+    if (empty($_SESSION['csrf']) || !is_string($_SESSION['csrf'])) {
         $_SESSION['csrf'] = bin2hex(random_bytes(32));
     }
     return $_SESSION['csrf'];
@@ -30,9 +38,11 @@ function csrf_token(): string {
 
 function verify_csrf(): void {
     $sent = $_POST['csrf'] ?? '';
-    if (!is_string($sent) || !hash_equals($_SESSION['csrf'] ?? '', $sent)) {
+    $stored = $_SESSION['csrf'] ?? '';
+    if (!is_string($sent) || !is_string($stored) || $sent === '' || !hash_equals($stored, $sent)) {
         http_response_code(419);
-        exit('درخواست معتبر نیست. صفحه را تازه‌سازی کنید.');
+        header('Content-Type: text/plain; charset=UTF-8');
+        exit('نشست امنیتی منقضی شده است. صفحه را تازه‌سازی کنید و دوباره تلاش کنید.');
     }
 }
 
