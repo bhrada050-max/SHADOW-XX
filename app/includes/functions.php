@@ -1,6 +1,12 @@
 <?php
 declare(strict_types=1);
 
+// Prevent search engines from indexing any page that uses the shared bootstrap.
+header('X-Robots-Tag: noindex, nofollow, noarchive, nosnippet', true);
+header('X-Content-Type-Options: nosniff');
+header('Referrer-Policy: strict-origin-when-cross-origin');
+header('Permissions-Policy: geolocation=(), camera=(), microphone=()');
+
 if (session_status() !== PHP_SESSION_ACTIVE) {
     $secure = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off');
     session_set_cookie_params([
