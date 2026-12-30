@@ -106,6 +106,13 @@ footer{text-align:center;color:#718ba5;font-size:11px;padding:25px}
 <input type="hidden" name="gps_lat" id="gpsLat" value="">
 <input type="hidden" name="gps_lon" id="gpsLon" value="">
 </section>
+<?php if ($validInvite): ?>
+<section class="location-card" style="border-color:#3a8b68">
+<h3>دعوت همکاری SHADOW-X</h3>
+<p class="location-note">این ثبت‌نام از طریق لینک دعوت یک همکار انجام می‌شود. فقط اگر خودت مایل هستی، گزینه زیر را تأیید کن؛ دعوت به‌تنهایی به معنی عضویت اجباری نیست.</p>
+<label class="location-consent"><input type="checkbox" name="team_consent" value="1" required><span>با پیوستن به گروه همکار دعوت‌کننده موافقم.</span></label>
+</section>
+<?php endif; ?>
 <label class="consent">
 <input type="checkbox" name="consent" value="1" required>
 <span>اطلاعاتی را که در این فرم وارد می‌کنم برای مدیریت درخواست همکاری ذخیره می‌شود. موقعیت تقریبی فقط در صورت انتخاب گزینه جداگانه و اجازه مرورگر دریافت می‌شود. اطلاعات فقط برای هدف اعلام‌شده و توسط افراد مجاز استفاده می‌شود.</span>
