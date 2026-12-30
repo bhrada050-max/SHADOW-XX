@@ -120,7 +120,7 @@ footer{text-align:center;color:#718ba5;font-size:11px;padding:25px}
 <div class="trust-grid">
 <a class="trust-card" href="https://enamad.ir/" target="_blank" rel="noopener noreferrer">
 <span class="trust-icon"><img src="https://trustseal.enamad.ir/Content/Images/Star/star2.png" alt="تصویر نماد اعتماد الکترونیکی"></span><strong>نماد اعتماد الکترونیکی</strong>
-<small>معرفی نماد و ورود به سامانه رسمی اینماد؛ این تصویر به معنی دریافت نماد توسط SHADOW-X نیست.</small>
+
 </a>
 <a class="trust-card" href="rules.php">
 <span class="trust-icon" aria-hidden="true">📜</span><strong>قوانین و مقررات</strong>
