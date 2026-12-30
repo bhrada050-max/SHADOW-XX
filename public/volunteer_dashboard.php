@@ -27,6 +27,7 @@ if (!$volunteer) {
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>پنل داوطلب | SHADOW-X</title>
 <link rel="stylesheet" href="assets/style.css">
+<style>.profile-head{margin:8px 0 22px}.profile-name{font-size:20px;font-weight:bold;color:#e8faff}.profile-sub{font-size:12px;color:#9eb8ca}</style>
 </head>
 <body>
 <main class="wrap">
@@ -36,8 +37,12 @@ if (!$volunteer) {
 </header>
 
 <section class="panel">
-<h1>پنل داوطلب</h1>
-<p>خوش آمدی <?= e($volunteer['first_name']) ?> 🌹</p>
+<h1>پنل همکار</h1>
+<div class="profile-head">
+<div class="profile-avatar" aria-label="تصویر پیش‌فرض پروفایل"><?= e(mb_substr($volunteer['first_name'], 0, 1, 'UTF-8')) ?></div>
+<div><div class="profile-name"><?= e($volunteer['first_name'].' '.$volunteer['last_name']) ?></div><div class="profile-sub">@<?= e($volunteer['username']) ?></div><div class="profile-sub">پروفایل همکار SHADOW-X</div></div>
+</div>
+<p>خوش آمدید <?= e($volunteer['first_name']) ?>.
 <p><strong>نام کاربری:</strong>
 <?= e($volunteer['username']) ?></p>
 <p><strong>نام و نام خانوادگی:</strong>
