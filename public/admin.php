@@ -3,51 +3,137 @@ require_once __DIR__ . '/../app/config/database.php';
 require_once __DIR__ . '/../app/includes/functions.php';
 require_admin();
 
-$rows = $pdo->query(
-    'SELECT id,first_name,last_name,country,phone,city,neighborhood,
-            consent_privacy,created_at
-     FROM registrations ORDER BY id DESC LIMIT 200'
-)->fetchAll();
+$q = trim((string) ($_GET['q'] ?? ''));
+if (mb_strlen($q, 'UTF-8') > 100) $q = mb_substr($q, 0, 100, 'UTF-8');
+
+$sql = 'SELECT r.id, r.first_name, r.last_name, r.username, r.country, r.phone,
+               r.email, r.city, r.neighborhood, r.bio, r.consent_privacy,
+               r.location_consent, r.invited_by_registration_id, r.created_at,
+               inviter.first_name AS inviter_first_name,
+               inviter.last_name AS inviter_last_name,
+               inviter.username AS inviter_username
+        FROM registrations r
+        LEFT JOIN registrations inviter ON inviter.id = r.invited_by_registration_id';
+$params = [];
+if ($q !== '') {
+    $sql .= ' WHERE r.first_name LIKE ? OR r.last_name LIKE ? OR r.username LIKE ?
+              OR r.phone LIKE ? OR r.city LIKE ?';
+    $needle = '%' . $q . '%';
+    $params = [$needle, $needle, $needle, $needle, $needle];
+}
+$sql .= ' ORDER BY r.id DESC LIMIT 200';
+$userStmt = $pdo->prepare($sql);
+$userStmt->execute($params);
+$rows = $userStmt->fetchAll();
 
 $reports = $pdo->query(
-    'SELECT id,report_number,country,contact_phone,contact_email,title,
-            description,evidence_link,status,created_at
+    'SELECT id, report_number, country, contact_phone, contact_email, title,
+            description, evidence_link, status, created_at
      FROM public_reports ORDER BY id DESC LIMIT 200'
 )->fetchAll();
+
+$totalUsers = (int) $pdo->query('SELECT COUNT(*) FROM registrations')->fetchColumn();
+$totalReports = (int) $pdo->query('SELECT COUNT(*) FROM public_reports')->fetchColumn();
 ?>
 <!doctype html>
 <html lang="fa" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="robots" content="noindex, nofollow, noarchive">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow, noarchive, nosnippet">
 <title>پنل مدیریت SHADOW-X</title>
 <link rel="stylesheet" href="assets/style.css">
+<style>
+.admin-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:16px 0}
+.admin-stat{padding:16px;border:1px solid #31516b;border-radius:14px;background:#0b2030}
+.admin-stat strong{display:block;font-size:26px;color:#7ce4ff}
+.user-card{border:1px solid #2c536d;border-radius:14px;padding:14px;margin:12px 0;background:#0b1b2a}
+.user-card summary{cursor:pointer;font-weight:bold;display:flex;gap:8px;justify-content:space-between;flex-wrap:wrap}
+.user-meta{color:#a9c1d3;font-size:12px;font-weight:normal}
+.user-details{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;margin-top:16px}
+.user-field{padding:10px;background:#071522;border-radius:10px;overflow-wrap:anywhere}
+.user-field small{display:block;color:#90a9bc;margin-bottom:5px}
+.search-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.search-row input{flex:1;min-width:170px}
+.search-row button{width:auto;margin:0}
+.notice{color:#b6cadd;font-size:12px;line-height:2}
+.report-card{border:1px solid #2c536d;border-radius:14px;padding:14px;margin:12px 0}
+@media(max-width:600px){.user-details{grid-template-columns:1fr}.search-row button{width:100%}}
+</style>
 </head>
 <body>
 <main class="wrap">
 <header class="top">
 <div class="logo">SHADOW-X / ADMIN</div>
-<a class="small-link" href="logout.php">خروج</a>
+<a class="small-link" href="logout.php">خروج امن</a>
 </header>
+
 <section class="panel">
 <h1>پنل مدیریت</h1>
-<p>اطلاعات ثبت‌نام و گزارش‌ها فقط برای بررسی درخواست‌ها و رسیدگی به شکایت‌ها استفاده شوند.</p>
-<p>این نسخه موقعیت GPS را دریافت یا نمایش نمی‌دهد و IP ثبت‌نام را در پنل نشان نمی‌دهد.</p>
+<p>مدیریت درخواست‌های همکاری و گزارش‌های ثبت‌شده در سامانه.</p>
+<div class="admin-stats">
+<div class="admin-stat"><strong><?= $totalUsers ?></strong><span>کل ثبت‌نام‌ها</span></div>
+<div class="admin-stat"><strong><?= $totalReports ?></strong><span>کل گزارش‌ها</span></div>
+</div>
 </section>
+
+<section class="panel">
+<h1>مدیریت کاربران ثبت‌نام‌شده</h1>
+<p class="notice">کاربرانی که همکار ندارند نیز در این فهرست هستند. فقط اطلاعاتی نمایش داده می‌شود که برای ثبت‌نام یا پروفایل ارائه شده است؛ رمز عبور، IP و مختصات مکانی نمایش داده نمی‌شوند.</p>
+<form method="get" class="search-row">
+<input type="search" name="q" value="<?= e($q) ?>" maxlength="100" placeholder="جست‌وجو با نام، نام خانوادگی، نام کاربری، تلفن یا شهر">
+<button type="submit">جست‌وجو</button>
+<?php if ($q !== ''): ?><a class="small-link" href="admin.php">پاک‌کردن</a><?php endif; ?>
+</form>
+<p class="notice">نمایش حداکثر ۲۰۰ نتیجه اخیر از <?= $totalUsers ?> ثبت‌نام.</p>
+
+<?php if (!$rows): ?>
+<p>موردی پیدا نشد.</p>
+<?php else: ?>
+<?php foreach ($rows as $r): ?>
+<details class="user-card">
+<summary>
+<span><?= e($r['first_name'] . ' ' . $r['last_name']) ?> <span class="user-meta">@<?= e($r['username']) ?></span></span>
+<span class="user-meta">شناسه #<?= (int) $r['id'] ?> · <?= e($r['created_at']) ?></span>
+</summary>
+<div class="user-details">
+<div class="user-field"><small>نام و نام خانوادگی</small><?= e($r['first_name'] . ' ' . $r['last_name']) ?></div>
+<div class="user-field"><small>نام کاربری</small><span dir="ltr"><?= e($r['username']) ?></span></div>
+<div class="user-field"><small>کشور</small><?= e($r['country']) ?></div>
+<div class="user-field"><small>شماره تماس ثبت‌شده</small><span dir="ltr"><?= e($r['phone']) ?></span></div>
+<div class="user-field"><small>ایمیل</small><?= e($r['email'] ?: 'ثبت نشده') ?></div>
+<div class="user-field"><small>شهر اعلام‌شده</small><?= e($r['city'] ?: 'ثبت نشده') ?></div>
+<div class="user-field"><small>محله اعلام‌شده</small><?= e($r['neighborhood'] ?: 'ثبت نشده') ?></div>
+<div class="user-field"><small>بیوگرافی</small><?= $r['bio'] !== null && $r['bio'] !== '' ? nl2br(e($r['bio'])) : 'ثبت نشده' ?></div>
+<div class="user-field"><small>رضایت حریم خصوصی</small><?= !empty($r['consent_privacy']) ? 'تأیید شده' : 'تأیید نشده' ?></div>
+<div class="user-field"><small>رضایت اختیاری اطلاعات اتصال</small><?= !empty($r['location_consent']) ? 'داده شده' : 'داده نشده' ?></div>
+<div class="user-field"><small>وضعیت همکار</small>
+<?php if (!empty($r['invited_by_registration_id'])): ?>
+دعوت‌شده توسط <?= e(trim(($r['inviter_first_name'] ?? '') . ' ' . ($r['inviter_last_name'] ?? ''))) ?> (@<?= e($r['inviter_username'] ?? '') ?>)
+<?php else: ?>
+ثبت‌نام مستقیم؛ دعوت‌کننده‌ای ثبت نشده
+<?php endif; ?>
+</div>
+<div class="user-field"><small>تاریخ ثبت‌نام</small><?= e($r['created_at']) ?></div>
+</div>
+</details>
+<?php endforeach; ?>
+<?php endif; ?>
+</section>
+
 <section class="panel">
 <h1>گزارش‌های ارسالی</h1>
-<p>حداکثر ۲۰۰ گزارش اخیر؛ گزارش ثبت‌شده به‌تنهایی اثبات تخلف نیست.</p>
+<p class="notice">گزارش ثبت‌شده به‌تنهایی اثبات تخلف نیست؛ فقط برای بررسی منصفانه استفاده شود.</p>
 <?php if (!$reports): ?>
 <p>هنوز گزارشی ثبت نشده است.</p>
 <?php else: ?>
 <?php foreach ($reports as $r): ?>
-<div class="panel">
+<article class="report-card">
 <h2><?= e($r['title']) ?></h2>
 <p><strong>شماره پیگیری:</strong> <?= e($r['report_number']) ?></p>
 <p><strong>کشور:</strong> <?= e($r['country']) ?></p>
-<p><strong>تلفن:</strong> <?= e($r['contact_phone'] ?? '') ?></p>
-<p><strong>ایمیل:</strong> <?= e($r['contact_email'] ?? '') ?></p>
+<p><strong>تلفن تماس:</strong> <?= e($r['contact_phone'] ?? 'ثبت نشده') ?></p>
+<p><strong>ایمیل:</strong> <?= e($r['contact_email'] ?? 'ثبت نشده') ?></p>
 <p><strong>شرح گزارش:</strong></p>
 <p><?= nl2br(e($r['description'])) ?></p>
 <?php if (!empty($r['evidence_link'])): ?>
@@ -62,41 +148,14 @@ $reports = $pdo->query(
 <?php if ($r['status'] === 'pending'): ?>
 <form method="post" action="review_report.php">
 <input type="hidden" name="csrf" value="<?= e(csrf_token()) ?>">
-<input type="hidden" name="report_id" value="<?= (int)$r['id'] ?>">
+<input type="hidden" name="report_id" value="<?= (int) $r['id'] ?>">
 <button type="submit" name="decision" value="approved">علامت‌گذاری برای پیگیری</button>
 <button type="submit" name="decision" value="rejected">بستن گزارش</button>
 </form>
 <?php endif; ?>
-</div>
+</article>
 <?php endforeach; ?>
 <?php endif; ?>
-</section>
-<section class="panel">
-<h1>درخواست‌های همکاری</h1>
-<p>حداکثر ۲۰۰ درخواست اخیر</p>
-<div class="table-wrap">
-<table>
-<thead><tr>
-<th>نام و نام خانوادگی</th><th>کشور</th><th>شماره تماس</th>
-<th>شهر</th><th>محله اعلام‌شده</th><th>رضایت</th><th>تاریخ ثبت</th>
-</tr></thead>
-<tbody>
-<?php foreach ($rows as $r): ?>
-<tr>
-<td><?= e($r['first_name'].' '.$r['last_name']) ?></td>
-<td><?= e($r['country']) ?></td>
-<td dir="ltr"><?= e($r['phone']) ?></td>
-<td><?= e($r['city']) ?></td>
-<td><?= e($r['neighborhood'] ?? 'وارد نشده') ?></td>
-<td><?= !empty($r['consent_privacy']) ? 'ثبت شده' : 'ثبت نشده' ?></td>
-<td><?= e($r['created_at']) ?></td>
-</tr>
-<?php endforeach; ?>
-<?php if (!$rows): ?><tr><td colspan="7">هنوز درخواستی ثبت نشده است.</td></tr><?php endif; ?>
-</tbody>
-</table>
-</div>
-<p class="privacy">اطلاعات ثبت‌نام محرمانه است و فقط برای هدف اعلام‌شده استفاده شود.</p>
 </section>
 </main>
 </body>
