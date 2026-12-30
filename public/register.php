@@ -1,6 +1,6 @@
 <?php
-require_once __DIR__ . '/../app/config/database.php';
 require_once __DIR__ . '/../app/includes/functions.php';
+require_once __DIR__ . '/../app/config/database.php';
 
 function registration_fail(string $message): never {
     $_SESSION['register_error'] = $message;
