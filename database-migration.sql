@@ -26,6 +26,34 @@ BEGIN
         ALTER TABLE registrations ADD COLUMN neighborhood VARCHAR(100) NULL AFTER city;
     END IF;
 
+    IF NOT EXISTS (
+        SELECT 1 FROM INFORMATION_SCHEMA.COLUMNS
+        WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'registrations' AND COLUMN_NAME = 'location_consent'
+    ) THEN
+        ALTER TABLE registrations ADD COLUMN location_consent TINYINT(1) NOT NULL DEFAULT 0;
+    END IF;
+
+    IF NOT EXISTS (
+        SELECT 1 FROM INFORMATION_SCHEMA.COLUMNS
+        WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'registrations' AND COLUMN_NAME = 'registration_ip'
+    ) THEN
+        ALTER TABLE registrations ADD COLUMN registration_ip VARCHAR(45) NULL;
+    END IF;
+
+    IF NOT EXISTS (
+        SELECT 1 FROM INFORMATION_SCHEMA.COLUMNS
+        WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'registrations' AND COLUMN_NAME = 'gps_lat_approx'
+    ) THEN
+        ALTER TABLE registrations ADD COLUMN gps_lat_approx DECIMAL(5,2) NULL;
+    END IF;
+
+    IF NOT EXISTS (
+        SELECT 1 FROM INFORMATION_SCHEMA.COLUMNS
+        WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'registrations' AND COLUMN_NAME = 'gps_lon_approx'
+    ) THEN
+        ALTER TABLE registrations ADD COLUMN gps_lon_approx DECIMAL(5,2) NULL;
+    END IF;
+
     CREATE TABLE IF NOT EXISTS public_reports (
         id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
         report_number VARCHAR(40) NOT NULL UNIQUE,
