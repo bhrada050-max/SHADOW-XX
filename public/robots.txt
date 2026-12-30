@@ -1,0 +1,5 @@
+User-agent: *
+Allow: /
+
+# Pages send X-Robots-Tag: noindex. Do not block crawling here,
+# otherwise search engines may not see the noindex directive.
