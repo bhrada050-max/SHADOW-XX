@@ -61,6 +61,13 @@ BEGIN
         ALTER TABLE registrations ADD COLUMN invited_by_registration_id BIGINT UNSIGNED NULL;
     END IF;
 
+    IF NOT EXISTS (
+        SELECT 1 FROM INFORMATION_SCHEMA.COLUMNS
+        WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'registrations' AND COLUMN_NAME = 'bio'
+    ) THEN
+        ALTER TABLE registrations ADD COLUMN bio VARCHAR(240) NULL AFTER neighborhood;
+    END IF;
+
     CREATE TABLE IF NOT EXISTS collaborator_invites (
         id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
         inviter_registration_id BIGINT UNSIGNED NOT NULL,
