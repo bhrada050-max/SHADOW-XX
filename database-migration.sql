@@ -54,6 +54,24 @@ BEGIN
         ALTER TABLE registrations ADD COLUMN gps_lon_approx DECIMAL(5,2) NULL;
     END IF;
 
+    IF NOT EXISTS (
+        SELECT 1 FROM INFORMATION_SCHEMA.COLUMNS
+        WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'registrations' AND COLUMN_NAME = 'invited_by_registration_id'
+    ) THEN
+        ALTER TABLE registrations ADD COLUMN invited_by_registration_id BIGINT UNSIGNED NULL;
+    END IF;
+
+    CREATE TABLE IF NOT EXISTS collaborator_invites (
+        id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+        inviter_registration_id BIGINT UNSIGNED NOT NULL,
+        token_hash CHAR(64) NOT NULL UNIQUE,
+        expires_at DATETIME NOT NULL,
+        used_at DATETIME NULL,
+        created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        INDEX idx_collab_invites_inviter (inviter_registration_id),
+        INDEX idx_collab_invites_expiry (expires_at)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
     CREATE TABLE IF NOT EXISTS public_reports (
         id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
         report_number VARCHAR(40) NOT NULL UNIQUE,
