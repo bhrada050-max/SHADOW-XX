@@ -29,6 +29,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'creat
 }
 $membersStmt = $pdo->query('SELECT id, first_name, last_name, username, invited_by_registration_id FROM registrations WHERE invited_by_registration_id IS NOT NULL ORDER BY created_at ASC');
 $allMembers = $membersStmt->fetchAll();
+$pendingStmt = $pdo->prepare('SELECT id, created_at, expires_at FROM collaborator_invites WHERE inviter_registration_id = ? AND used_at IS NULL AND expires_at > NOW() ORDER BY created_at DESC');
+$pendingStmt->execute([$myId]);
+$pendingInvites = $pendingStmt->fetchAll();
 $children = [];
 foreach ($allMembers as $member) { $children[(int)$member['invited_by_registration_id']][] = $member; }
 function render_team_cards(int $parentId, array $children): void {
@@ -64,5 +67,6 @@ body{background:radial-gradient(ellipse at 10% 5%,#32106b 0,transparent 35%),#07
 <article class="profile-card"><div class="profile-row"><div class="avatar">👑</div><div><h2><?= e($volunteer['first_name'].' '.$volunteer['last_name']) ?></h2><div class="muted">@<?= e($volunteer['username']) ?></div><div class="muted">پروفایل اصلی همکار SHADOW-X</div><p><?= e($volunteer['city']) ?> · <?= e($volunteer['country']) ?></p></div></div><p><a class="small-link" href="samples.php">نمونه‌ها</a> · <a class="small-link" href="reports.php">گزارش‌ها</a></p></article>
 <h2>همکاران زیرمجموعه</h2>
 <?php if (empty($children[$myId])): ?><div class="empty">هنوز همکاری دعوت‌شده‌ای ثبت نشده است. با «افزودن همکار» لینک دعوت بسازید.</div><?php else: render_team_cards($myId, $children); endif; ?>
+<?php if (!empty($pendingInvites)): ?><h3>جایگاه‌های دعوت در انتظار</h3><div class="team-children"><?php foreach ($pendingInvites as $pending): ?><article class="member-card"><div class="member-avatar">＋</div><div><strong>همکار جدید</strong><div class="muted">در انتظار ثبت‌نام و رضایت فرد</div><span style="color:#ffd36b;font-size:11px">دعوت ارسال‌شده · هنوز عضو نیست</span></div></article><?php endforeach; ?></div><?php endif; ?>
 <p class="muted">فقط افرادی در این درخت نمایش داده می‌شوند که از طریق دعوت ثبت‌نام کرده و پیوستن به گروه را تأیید کرده باشند.</p>
 </section></main></body></html>
