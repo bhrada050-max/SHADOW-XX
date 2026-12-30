@@ -36,7 +36,8 @@ body:before{content:"";position:fixed;inset:-40%;z-index:-1;pointer-events:none;
 .trust-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:18px 0}
 .trust-card{display:block;text-decoration:none;color:#e8f7ff;background:#0d2030;border:1px solid #28516a;border-radius:16px;padding:16px;text-align:center;transition:transform .25s,border-color .25s}
 .trust-card:hover{transform:translateY(-4px);border-color:#45cfff}
-.trust-icon{width:62px;height:62px;margin:0 auto 9px;border-radius:50%;display:grid;place-items:center;font-size:29px;background:radial-gradient(circle,#1b5872,#10283a);border:1px solid #55d5ff88;box-shadow:0 0 24px #35caff22}
+.trust-icon{width:82px;height:82px;margin:0 auto 12px;border-radius:18px;display:grid;place-items:center;background:#f7fbff;border:1px solid #55d5ff88;box-shadow:0 0 24px #35caff22;overflow:hidden}
+.trust-icon img{display:block;width:100%;height:100%;object-fit:contain;padding:7px}
 .trust-card small{display:block;color:#a9c1d3;font-size:11px;line-height:1.8}
 .footer-note{font-size:11px;color:#90a9bc;line-height:2;margin-top:12px}
 footer{text-align:center;color:#718ba5;font-size:11px;padding:25px}
@@ -104,8 +105,12 @@ footer{text-align:center;color:#718ba5;font-size:11px;padding:25px}
 <h2>مراجع و راهنمایی</h2>
 <div class="trust-grid">
 <a class="trust-card" href="https://policefata.ir/" target="_blank" rel="noopener noreferrer">
-<span class="trust-icon" aria-hidden="true">🛡️</span><strong>پلیس فتا</strong>
-<small>ورود به وب‌سایت رسمی برای ثبت و پیگیری مستقیم گزارش‌های سایبری</small>
+<span class="trust-icon"><img src="https://commons.wikimedia.org/wiki/Special:FilePath/IRI.NAJA.FATA%20(New).svg" alt="نشان پلیس فتا"></span><strong>پلیس فتا</strong>
+<small>مشاهده نشان و ورود به وب‌سایت رسمی برای راهنمایی و پیگیری گزارش‌های سایبری</small>
+</a>
+<a class="trust-card" href="https://enamad.ir/" target="_blank" rel="noopener noreferrer">
+<span class="trust-icon"><img src="https://trustseal.enamad.ir/Content/Images/Star/star2.png" alt="تصویر نماد اعتماد الکترونیکی"></span><strong>نماد اعتماد الکترونیکی</strong>
+<small>معرفی نماد و ورود به سامانه رسمی اینماد؛ این تصویر به معنی دریافت نماد توسط SHADOW-X نیست.</small>
 </a>
 <a class="trust-card" href="rules.php">
 <span class="trust-icon" aria-hidden="true">📜</span><strong>قوانین و مقررات</strong>
