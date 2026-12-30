@@ -26,15 +26,30 @@ label{display:block;font-size:13px;margin:13px 0 5px;color:#c5d5e5}
 .consent{display:flex;gap:9px;font-size:12px;color:#b5c8dc;align-items:flex-start}
 .consent input{width:18px;margin-top:6px}
 .success{color:#9df2c9;background:#123d32;padding:12px;border-radius:10px}
+body{position:relative;isolation:isolate;background:radial-gradient(ellipse at 15% 10%,#123b4d 0,transparent 36%),radial-gradient(ellipse at 90% 45%,#102b3e 0,transparent 38%),#050c16}
+body:before{content:"";position:fixed;inset:-40%;z-index:-1;pointer-events:none;background:conic-gradient(from 0deg,transparent,#0b617055,transparent,#174c7955,transparent);filter:blur(75px);animation:ambient 28s linear infinite}
+@keyframes ambient{to{transform:rotate(360deg)}}
+.logo{letter-spacing:2px;text-shadow:0 0 22px #35caff55}
+.hero{position:relative;overflow:hidden;border-color:#24617a;background:linear-gradient(135deg,#102b3cdd,#0a1725ee)}
+.hero:after{content:"";position:absolute;width:190px;height:190px;border:1px solid #45d6ff33;border-radius:50%;left:-70px;top:-95px;box-shadow:0 0 0 22px #45d6ff0b,0 0 0 48px #45d6ff08;animation:orbit 12s ease-in-out infinite alternate}
+@keyframes orbit{to{transform:translate(25px,22px) rotate(25deg)}}
+.trust-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:18px 0}
+.trust-card{display:block;text-decoration:none;color:#e8f7ff;background:#0d2030;border:1px solid #28516a;border-radius:16px;padding:16px;text-align:center;transition:transform .25s,border-color .25s}
+.trust-card:hover{transform:translateY(-4px);border-color:#45cfff}
+.trust-icon{width:62px;height:62px;margin:0 auto 9px;border-radius:50%;display:grid;place-items:center;font-size:29px;background:radial-gradient(circle,#1b5872,#10283a);border:1px solid #55d5ff88;box-shadow:0 0 24px #35caff22}
+.trust-card small{display:block;color:#a9c1d3;font-size:11px;line-height:1.8}
+.footer-note{font-size:11px;color:#90a9bc;line-height:2;margin-top:12px}
 footer{text-align:center;color:#718ba5;font-size:11px;padding:25px}
 </style>
 </head>
 <body>
 <div class="wrap">
-<header><div class="logo">SHADOW<span>-X</span></div></header>
+<header><div class="logo">SHADOW<span>-X</span></div><div class="hint">سامانه مستقل ثبت درخواست همکاری و گزارش</div></header>
 <section class="hero">
+<div class="tag">SECURE COMMUNITY · SHADOW-X</div>
 <h1>سامانه همکاری SHADOW-X</h1>
-<p>این وب‌سایت برای معرفی توانایی‌ها و ایجاد همکاری داوطلبانه طراحی شده است.</p>
+<p>فضایی برای ثبت درخواست همکاری، ارائه مستندات و پیگیری مسئولانه گزارش‌ها.</p>
+<p class="footer-note">این سامانه مستقل است و وابستگی یا تأیید رسمی از سوی نهادهای انتظامی را ادعا نمی‌کند.</p>
 </section>
 <section class="panel">
 <h2>فرم ثبت درخواست همکاری</h2>
@@ -85,7 +100,21 @@ footer{text-align:center;color:#718ba5;font-size:11px;padding:25px}
 <a href="volunteer_login.php" style="display:block;padding:12px;background:#0b9ccc;color:white;border-radius:10px;text-decoration:none">ورود همکاران</a>
 <p><a class="small-link" href="reports.php">ثبت گزارش یا شکایت</a> · <a class="small-link" href="rules.php">قوانین سایت</a></p>
 </section>
-<footer>SHADOW-X | سامانه همکاری</footer>
+<section class="panel">
+<h2>مراجع و راهنمایی</h2>
+<div class="trust-grid">
+<a class="trust-card" href="https://policefata.ir/" target="_blank" rel="noopener noreferrer">
+<span class="trust-icon" aria-hidden="true">🛡️</span><strong>پلیس فتا</strong>
+<small>ورود به وب‌سایت رسمی برای ثبت و پیگیری مستقیم گزارش‌های سایبری</small>
+</a>
+<a class="trust-card" href="rules.php">
+<span class="trust-icon" aria-hidden="true">📜</span><strong>قوانین و مقررات</strong>
+<small>مشاهده ضوابط ثبت درخواست، حفظ حریم خصوصی و نحوه بررسی</small>
+</a>
+</div>
+<p class="footer-note">SHADOW-X یک سامانه مستقل است؛ درج پیوند پلیس فتا به معنی تأیید، وابستگی یا صدور مجوز از سوی آن نهاد نیست. گزارش‌های دارای جنبه کیفری باید از مسیرهای رسمی پیگیری شوند.</p>
+</section>
+<footer>SHADOW-X | سامانه مستقل همکاری و ثبت گزارش</footer>
 </div>
 <script>
 const codes={'ایران':'+98','آلمان':'+49','آمریکا':'+1','ترکیه':'+90','کانادا':'+1','بریتانیا':'+44','فرانسه':'+33','ایتالیا':'+39','اسپانیا':'+34','هلند':'+31','سوئد':'+46','نروژ':'+47','سوئیس':'+41','عراق':'+964','افغانستان':'+93','امارات':'+971','عربستان':'+966','پاکستان':'+92','هند':'+91','استرالیا':'+61'};
