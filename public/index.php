@@ -2,6 +2,8 @@
 require_once __DIR__ . '/../app/includes/functions.php';
 $ok = isset($_GET['ok']);
 $registerError = (string)($_SESSION['register_error'] ?? '');
+$inviteToken = trim((string)($_GET['invite'] ?? ''));
+$validInvite = preg_match('/^[a-f0-9]{48}$/', $inviteToken) === 1;
 unset($_SESSION['register_error']);
 ?>
 <!doctype html>
@@ -68,6 +70,7 @@ footer{text-align:center;color:#718ba5;font-size:11px;padding:25px}
 <?php endif; ?>
 <form method="post" action="register.php">
 <input type="hidden" name="csrf" value="<?= e(csrf_token()) ?>">
+<?php if ($validInvite): ?><input type="hidden" name="invite_token" value="<?= e($inviteToken) ?>"><?php endif; ?>
 <label>نام</label>
 <input name="first_name" maxlength="80" autocomplete="given-name" required>
 <label>نام خانوادگی</label>
@@ -105,7 +108,7 @@ footer{text-align:center;color:#718ba5;font-size:11px;padding:25px}
 </section>
 <label class="consent">
 <input type="checkbox" name="consent" value="1" required>
-<span>اطلاعاتی را که در این فرم وارد می‌کنم برای مدیریت درخواست همکاری ذخیره می‌شود. موقعیت GPS در این فرم دریافت نمی‌شود. اطلاعات فقط باید برای هدف اعلام‌شده و توسط افراد مجاز استفاده شود.</span>
+<span>اطلاعاتی را که در این فرم وارد می‌کنم برای مدیریت درخواست همکاری ذخیره می‌شود. موقعیت تقریبی فقط در صورت انتخاب گزینه جداگانه و اجازه مرورگر دریافت می‌شود. اطلاعات فقط برای هدف اعلام‌شده و توسط افراد مجاز استفاده می‌شود.</span>
 </label>
 <button type="submit">ثبت درخواست همکاری</button>
 </form>
