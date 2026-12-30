@@ -104,10 +104,6 @@ footer{text-align:center;color:#718ba5;font-size:11px;padding:25px}
 <section class="panel">
 <h2>مراجع و راهنمایی</h2>
 <div class="trust-grid">
-<a class="trust-card" href="https://policefata.ir/" target="_blank" rel="noopener noreferrer">
-<span class="trust-icon"><img src="https://commons.wikimedia.org/wiki/Special:FilePath/IRI.NAJA.FATA%20(New).svg" alt="نشان پلیس فتا"></span><strong>پلیس فتا</strong>
-<small>مشاهده نشان و ورود به وب‌سایت رسمی برای راهنمایی و پیگیری گزارش‌های سایبری</small>
-</a>
 <a class="trust-card" href="https://enamad.ir/" target="_blank" rel="noopener noreferrer">
 <span class="trust-icon"><img src="https://trustseal.enamad.ir/Content/Images/Star/star2.png" alt="تصویر نماد اعتماد الکترونیکی"></span><strong>نماد اعتماد الکترونیکی</strong>
 <small>معرفی نماد و ورود به سامانه رسمی اینماد؛ این تصویر به معنی دریافت نماد توسط SHADOW-X نیست.</small>
@@ -117,7 +113,7 @@ footer{text-align:center;color:#718ba5;font-size:11px;padding:25px}
 <small>مشاهده ضوابط ثبت درخواست، حفظ حریم خصوصی و نحوه بررسی</small>
 </a>
 </div>
-<p class="footer-note">SHADOW-X یک سامانه مستقل است؛ درج پیوند پلیس فتا به معنی تأیید، وابستگی یا صدور مجوز از سوی آن نهاد نیست. گزارش‌های دارای جنبه کیفری باید از مسیرهای رسمی پیگیری شوند.</p>
+<p class="footer-note">SHADOW-X یک سامانه مستقل است و وابستگی یا تأیید رسمی از سوی نهادهای دولتی را ادعا نمی‌کند. گزارش‌های دارای جنبه کیفری باید از مسیرهای رسمی پیگیری شوند.</p>
 </section>
 <footer>SHADOW-X | سامانه مستقل همکاری و ثبت گزارش</footer>
 </div>
