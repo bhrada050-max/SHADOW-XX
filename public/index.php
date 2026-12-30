@@ -1,6 +1,8 @@
 <?php
 require_once __DIR__ . '/../app/includes/functions.php';
 $ok = isset($_GET['ok']);
+$registerError = (string)($_SESSION['register_error'] ?? '');
+unset($_SESSION['register_error']);
 ?>
 <!doctype html>
 <html lang="fa" dir="rtl">
@@ -36,6 +38,9 @@ footer{text-align:center;color:#718ba5;font-size:11px;padding:25px}
 </section>
 <section class="panel">
 <h2>فرم ثبت درخواست همکاری</h2>
+<?php if ($registerError !== ''): ?>
+<p class="error" role="alert"><?= e($registerError) ?></p>
+<?php endif; ?>
 <?php if ($ok): ?>
 <p class="success" role="status">درخواست شما ثبت شد.</p>
 <?php endif; ?>
