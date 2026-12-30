@@ -43,3 +43,12 @@ footer{text-align:center;color:#71838e;font-size:12px;margin:25px}
 @media(min-width:1000px){
   .wrap{width:min(1040px,92%)}
 }
+
+/* SHADOW-X animated ambient theme */
+body{position:relative;isolation:isolate;background:radial-gradient(ellipse at 12% 8%,#10374a 0,transparent 35%),radial-gradient(ellipse at 92% 55%,#10273b 0,transparent 38%),#080e14}
+body:before{content:"";position:fixed;inset:-40%;z-index:-1;pointer-events:none;background:conic-gradient(from 0deg,transparent,#0b617044,transparent,#174c7944,transparent);filter:blur(80px);animation:shadowAmbient 30s linear infinite}
+@keyframes shadowAmbient{to{transform:rotate(360deg)}}
+.profile-head{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.profile-avatar{width:104px;height:104px;border-radius:50%;display:grid;place-items:center;flex:0 0 104px;font-size:30px;font-weight:bold;color:#dffaff;background:radial-gradient(circle at 30% 25%,#24627b,#102338 70%);border:2px solid #53d7ff;box-shadow:0 0 0 7px #37caff16,0 0 32px #31bde966;animation:avatarGlow 3s ease-in-out infinite alternate}
+@keyframes avatarGlow{to{box-shadow:0 0 0 11px #37caff10,0 0 42px #31bde988}}
+@media(prefers-reduced-motion:reduce){body:before,.profile-avatar{animation:none}}
