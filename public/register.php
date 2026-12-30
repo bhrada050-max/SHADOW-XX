@@ -104,6 +104,15 @@ if ($locationConsent) {
 }
 
 try {
+    if ($inviterId !== null) {
+        $pdo->beginTransaction();
+        $lockInvite = $pdo->prepare('SELECT id FROM collaborator_invites WHERE token_hash = ? AND used_at IS NULL AND expires_at > NOW() FOR UPDATE');
+        $lockInvite->execute([hash('sha256', $inviteToken)]);
+        if (!$lockInvite->fetch()) {
+            $pdo->rollBack();
+            registration_fail('این لینک دعوت همین حالا استفاده شده یا اعتبارش تمام شده است.');
+        }
+    }
     $stmt = $pdo->prepare(
         'INSERT INTO registrations
         (first_name,last_name,username,password_hash,country,phone,email,consent_privacy,city,neighborhood,location_consent,registration_ip,gps_lat_approx,gps_lon_approx)
@@ -116,8 +125,14 @@ try {
         if ($useInvite->rowCount() !== 1) {
             throw new RuntimeException('Invitation was already used.');
         }
+        $pdo->commit();
     }
-} catch (PDOException $e) {
+} catch (Throwable $e) {
+    if ($pdo->inTransaction()) { $pdo->rollBack(); }
+    if (!$e instanceof PDOException) {
+        error_log('SHADOW-X invitation registration error: ' . $e->getMessage());
+        registration_fail('ثبت‌نام از طریق دعوت انجام نشد؛ لطفاً دوباره تلاش کنید.');
+    }
     if ($e->getCode() === '23000') {
         registration_fail('این نام کاربری قبلاً ثبت شده است؛ یک نام کاربری دیگر انتخاب کنید.');
     }
