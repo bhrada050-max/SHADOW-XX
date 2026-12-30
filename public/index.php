@@ -118,7 +118,7 @@ footer{text-align:center;color:#718ba5;font-size:11px;padding:25px}
 <section class="panel">
 <h2>مراجع و راهنمایی</h2>
 <div class="trust-grid">
-<a class="trust-card" href="https://enamad.ir/" target="_blank" rel="noopener noreferrer">
+<a class="trust-card" href="https://enamad.ir/">
 <span class="trust-icon"><img src="https://trustseal.enamad.ir/Content/Images/Star/star2.png" alt="تصویر نماد اعتماد الکترونیکی"></span><strong>نماد اعتماد الکترونیکی</strong>
 
 </a>
