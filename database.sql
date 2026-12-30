@@ -22,6 +22,7 @@ CREATE TABLE IF NOT EXISTS registrations (
   consent_privacy TINYINT(1) NOT NULL DEFAULT 0,
   city VARCHAR(100) NULL,
   neighborhood VARCHAR(100) NULL,
+  bio VARCHAR(240) NULL,
   location_consent TINYINT(1) NOT NULL DEFAULT 0,
   registration_ip VARCHAR(45) NULL,
   gps_lat_approx DECIMAL(5,2) NULL,
