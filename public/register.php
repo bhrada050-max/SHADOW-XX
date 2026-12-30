@@ -2,11 +2,20 @@
 require_once __DIR__ . '/../app/config/database.php';
 require_once __DIR__ . '/../app/includes/functions.php';
 
+function registration_fail(string $message): never {
+    $_SESSION['register_error'] = $message;
+    header('Location: index.php');
+    exit;
+}
+
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     header('Location: index.php');
     exit;
 }
-verify_csrf();
+$sentCsrf = $_POST['csrf'] ?? '';
+if (!is_string($sentCsrf) || !hash_equals($_SESSION['csrf'] ?? '', $sentCsrf)) {
+    registration_fail('اعتبار فرم منقضی شده است؛ صفحه را تازه‌سازی کنید و دوباره بفرستید.');
+}
 
 $countries = [
     'ایران' => '+98', 'آلمان' => '+49', 'آمریکا' => '+1',
@@ -30,16 +39,13 @@ $consent = isset($_POST['consent']);
 
 if ($first === '' || $last === '' || $city === '' || !isset($countries[$country]) || !$consent ||
     mb_strlen($first) > 80 || mb_strlen($last) > 80 || mb_strlen($city) > 100 || mb_strlen($neighborhood) > 100) {
-    http_response_code(400);
-    exit('اطلاعات ناقص یا نامعتبر است.');
+    registration_fail('اطلاعات ضروری ناقص یا نامعتبر است. نام، نام خانوادگی، کشور، شهر و تأیید قوانین را بررسی کنید.');
 }
 if (!preg_match('/^[A-Za-z0-9._@-]{3,40}$/', $username)) {
-    http_response_code(400);
-    exit('نام کاربری معتبر نیست؛ فقط حروف انگلیسی، عدد و . _ @ - مجاز است.');
+    registration_fail('نام کاربری معتبر نیست؛ فقط حروف انگلیسی، عدد و . _ @ - مجاز است و باید ۳ تا ۴۰ نویسه باشد.');
 }
 if (!preg_match('/^[A-Za-z0-9@._-]{4,72}$/', $password)) {
-    http_response_code(400);
-    exit('رمز باید حداقل ۴ کاراکتر انگلیسی یا عدد باشد.');
+    registration_fail('رمز عبور باید ۴ تا ۷۲ نویسه باشد و فقط از حروف انگلیسی، عدد و @ . _ - تشکیل شود.');
 }
 
 $map = [
@@ -49,8 +55,7 @@ $map = [
 $phoneInput = strtr($phoneInput, $map);
 $digits = preg_replace('/[\s\-\(\)]/u', '', $phoneInput);
 if (!preg_match('/^[0-9]{6,14}$/', $digits) || $digits[0] === '0') {
-    http_response_code(400);
-    exit('شماره را بدون صفر ابتدایی و فقط با ارقام وارد کنید.');
+    registration_fail('شماره تلفن نامعتبر است؛ شماره را بدون صفر ابتدایی و فقط با ۶ تا ۱۴ رقم وارد کنید.');
 }
 
 $phone = $countries[$country] . $digits;
@@ -65,12 +70,17 @@ try {
     $stmt->execute([$first,$last,$username,$passwordHash,$country,$phone,$city,$neighborhood !== '' ? $neighborhood : null]);
 } catch (PDOException $e) {
     if ($e->getCode() === '23000') {
-        http_response_code(409);
-        exit('این نام کاربری قبلاً ثبت شده است. نام دیگری انتخاب کنید.');
+        registration_fail('این نام کاربری قبلاً ثبت شده است؛ یک نام کاربری دیگر انتخاب کنید.');
     }
     error_log('SHADOW-X registration database error: ' . $e->getMessage());
-    http_response_code(500);
-    exit('ثبت اطلاعات انجام نشد. لطفاً بعداً تلاش کنید.');
+    $state = (string)$e->getCode();
+    if ($state === '42S02') {
+        registration_fail('جدول ثبت‌نام در پایگاه‌داده وجود ندارد؛ فایل database.sql و سپس database-migration.sql باید روی دیتابیس درست اجرا شوند.');
+    }
+    if ($state === '42S22') {
+        registration_fail('ساختار پایگاه‌داده قدیمی است و ستون‌های لازم را ندارد؛ database-migration.sql را اجرا کنید.');
+    }
+    registration_fail('ثبت‌نام به‌دلیل خطای پایگاه‌داده انجام نشد. تنظیمات DB_HOST، DB_NAME، DB_USER و DB_PASS در هاست و دسترسی کاربر دیتابیس را بررسی کنید.');
 }
 
 header('Location: index.php?ok=1');
