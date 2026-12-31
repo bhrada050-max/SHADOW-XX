@@ -144,18 +144,6 @@ body{background:radial-gradient(ellipse at 10% 5%,#32106b 0,transparent 35%),#07
     <?php if (!empty($volunteer['bio'])): ?><p><?= nl2br(e($volunteer['bio'])) ?></p><?php else: ?><p class="muted">هنوز معرفی کوتاهی برای پروفایل ننوشته‌اید.</p><?php endif; ?>
   </article>
 
-  <article class="profile-card">
-    <h2>حریم خصوصی و اطلاعات مکانی</h2>
-    <p class="muted"><?= !empty($volunteer['location_consent']) ? 'رضایت ثبت اطلاعات اتصال/موقعیت شما فعال است.' : 'رضایت ثبت اطلاعات مکانی شما فعال نیست.' ?></p>
-    <?php if (!empty($volunteer['location_consent'])): ?>
-    <form method="post" onsubmit="return confirm('با لغو رضایت، IP و اطلاعات مکانی ذخیره‌شده پاک می‌شود. ادامه می‌دهید؟')">
-      <input type="hidden" name="csrf" value="<?= e(csrf_token()) ?>">
-      <input type="hidden" name="action" value="revoke_location">
-      <button type="submit">لغو رضایت و پاک‌کردن اطلاعات مکانی</button>
-    </form>
-    <?php endif; ?>
-  </article>
-
   <article class="profile-card profile-form">
     <h2>ویرایش معرفی پروفایل</h2>
     <form method="post">
