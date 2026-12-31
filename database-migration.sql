@@ -141,3 +141,18 @@ DELIMITER ;
 
 CALL shadowx_apply_migration();
 DROP PROCEDURE shadowx_apply_migration;
+
+
+-- Daily automatic cleanup. The MySQL Event Scheduler must be enabled by the host.
+CREATE EVENT IF NOT EXISTS shadowx_purge_expired_location_data
+ON SCHEDULE EVERY 1 DAY
+DO
+  UPDATE registrations
+  SET location_consent = 0,
+      registration_ip = NULL,
+      gps_lat_approx = NULL,
+      gps_lon_approx = NULL,
+      gps_address = NULL,
+      location_expires_at = NULL
+  WHERE location_expires_at IS NOT NULL
+    AND location_expires_at <= NOW();
