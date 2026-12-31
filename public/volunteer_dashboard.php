@@ -7,12 +7,21 @@ if (empty($_SESSION['volunteer_id'])) {
     exit;
 }
 $myId = (int) $_SESSION['volunteer_id'];
-$stmt = $pdo->prepare('SELECT id, first_name, last_name, username, country, city, neighborhood, bio, created_at, invited_by_registration_id FROM registrations WHERE id = ? LIMIT 1');
+$stmt = $pdo->prepare('SELECT id, first_name, last_name, username, country, city, neighborhood, bio, location_consent, created_at, invited_by_registration_id FROM registrations WHERE id = ? LIMIT 1');
 $stmt->execute([$myId]);
 $volunteer = $stmt->fetch();
 if (!$volunteer) {
     unset($_SESSION['volunteer_id'], $_SESSION['volunteer_username']);
     header('Location: volunteer_login.php');
+    exit;
+}
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'revoke_location') {
+    verify_csrf();
+    $clearLocation = $pdo->prepare('UPDATE registrations SET location_consent = 0, registration_ip = NULL, gps_lat_approx = NULL, gps_lon_approx = NULL, gps_address = NULL WHERE id = ?');
+    $clearLocation->execute([$myId]);
+    $_SESSION['profile_message'] = 'رضایت لغو شد و اطلاعات مکانی ذخیره‌شده پاک شد.';
+    header('Location: volunteer_dashboard.php');
     exit;
 }
 
@@ -133,6 +142,18 @@ body{background:radial-gradient(ellipse at 10% 5%,#32106b 0,transparent 35%),#07
       </div>
     </div>
     <?php if (!empty($volunteer['bio'])): ?><p><?= nl2br(e($volunteer['bio'])) ?></p><?php else: ?><p class="muted">هنوز معرفی کوتاهی برای پروفایل ننوشته‌اید.</p><?php endif; ?>
+  </article>
+
+  <article class="profile-card">
+    <h2>حریم خصوصی و اطلاعات مکانی</h2>
+    <p class="muted"><?= !empty($volunteer['location_consent']) ? 'رضایت ثبت اطلاعات اتصال/موقعیت شما فعال است.' : 'رضایت ثبت اطلاعات مکانی شما فعال نیست.' ?></p>
+    <?php if (!empty($volunteer['location_consent'])): ?>
+    <form method="post" onsubmit="return confirm('با لغو رضایت، IP و اطلاعات مکانی ذخیره‌شده پاک می‌شود. ادامه می‌دهید؟')">
+      <input type="hidden" name="csrf" value="<?= e(csrf_token()) ?>">
+      <input type="hidden" name="action" value="revoke_location">
+      <button type="submit">لغو رضایت و پاک‌کردن اطلاعات مکانی</button>
+    </form>
+    <?php endif; ?>
   </article>
 
   <article class="profile-card profile-form">
