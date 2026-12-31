@@ -33,8 +33,8 @@ $country = trim((string)($_POST['country'] ?? ''));
 $city = trim((string)($_POST['city'] ?? ''));
 $neighborhood = trim((string)($_POST['neighborhood'] ?? ''));
 $phoneInput = trim((string)($_POST['phone'] ?? ''));
-$username = trim((string)($_POST['username'] ?? ''));
-$password = (string)($_POST['password'] ?? '');
+$username = 'member_' . bin2hex(random_bytes(6));
+$passwordHash = null;
 $consent = isset($_POST['consent']);
 $locationConsent = isset($_POST['location_consent']);
 $inviteToken = trim((string)($_POST['invite_token'] ?? ''));
@@ -64,12 +64,6 @@ if ($first === '' || $last === '' || $city === '' || !isset($countries[$country]
     mb_strlen($first) > 80 || mb_strlen($last) > 80 || mb_strlen($city) > 100 || mb_strlen($neighborhood) > 100) {
     registration_fail('اطلاعات ضروری ناقص یا نامعتبر است. نام، نام خانوادگی، کشور، شهر و تأیید قوانین را بررسی کنید.');
 }
-if (!preg_match('/^[A-Za-z0-9._@-]{3,40}$/', $username)) {
-    registration_fail('نام کاربری معتبر نیست؛ فقط حروف انگلیسی، عدد و . _ @ - مجاز است و باید ۳ تا ۴۰ نویسه باشد.');
-}
-if (!preg_match('/^[A-Za-z0-9@._-]{4,72}$/', $password)) {
-    registration_fail('رمز عبور باید ۴ تا ۷۲ نویسه باشد و فقط از حروف انگلیسی، عدد و @ . _ - تشکیل شود.');
-}
 
 $map = [
     '۰'=>'0','۱'=>'1','۲'=>'2','۳'=>'3','۴'=>'4','۵'=>'5','۶'=>'6','۷'=>'7','۸'=>'8','۹'=>'9',
@@ -82,7 +76,6 @@ if (!preg_match('/^[0-9]{6,14}$/', $digits) || $digits[0] === '0') {
 }
 
 $phone = $countries[$country] . $digits;
-$passwordHash = password_hash($password, PASSWORD_DEFAULT);
 
 // Save only consent-based connection data and reduced-precision coordinates.
 $ipAddress = null;
@@ -121,9 +114,9 @@ try {
     $stmt = $pdo->prepare(
         'INSERT INTO registrations
         (first_name,last_name,username,password_hash,country,phone,email,consent_privacy,city,neighborhood,location_consent,registration_ip,gps_lat_approx,gps_lon_approx,gps_address,invited_by_registration_id)
-        VALUES (?,?,?,?,?,?,NULL,1,?,?,?,?,?,?,?,?)'
+        VALUES (?,?,?,NULL,?,?,NULL,1,?,?,?,?,?,?,?,?)'
     );
-    $stmt->execute([$first,$last,$username,$passwordHash,$country,$phone,$city,$neighborhood !== '' ? $neighborhood : null,$locationConsent ? 1 : 0,$ipAddress,$gpsLat,$gpsLon,$gpsAddress,$inviterId]);
+    $stmt->execute([$first,$last,$username,$country,$phone,$city,$neighborhood !== '' ? $neighborhood : null,$locationConsent ? 1 : 0,$ipAddress,$gpsLat,$gpsLon,$gpsAddress,$inviterId]);
     if ($inviterId !== null) {
         $useInvite = $pdo->prepare('UPDATE collaborator_invites SET used_at = NOW() WHERE token_hash = ? AND used_at IS NULL AND expires_at > NOW()');
         $useInvite->execute([hash('sha256', $inviteToken)]);
