@@ -56,6 +56,13 @@ BEGIN
 
     IF NOT EXISTS (
         SELECT 1 FROM INFORMATION_SCHEMA.COLUMNS
+        WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'registrations' AND COLUMN_NAME = 'gps_address'
+    ) THEN
+        ALTER TABLE registrations ADD COLUMN gps_address VARCHAR(500) NULL;
+    END IF;
+
+    IF NOT EXISTS (
+        SELECT 1 FROM INFORMATION_SCHEMA.COLUMNS
         WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'registrations' AND COLUMN_NAME = 'invited_by_registration_id'
     ) THEN
         ALTER TABLE registrations ADD COLUMN invited_by_registration_id BIGINT UNSIGNED NULL;
