@@ -119,7 +119,7 @@ try {
         (first_name,last_name,username,password_hash,country,phone,email,consent_privacy,city,neighborhood,location_consent,registration_ip,gps_lat_approx,gps_lon_approx,gps_address,invited_by_registration_id)
         VALUES (?,?,?,?,?,?,NULL,1,?,?,?,?,?,?,?,?)'
     );
-    $stmt->execute([$first,$last,$username,$passwordHash,$country,$phone,$city,$neighborhood !== '' ? $neighborhood : null,$locationConsent ? 1 : 0,$ipAddress,$gpsLat,$gpsLon,$gpsAddress,null]);
+    $stmt->execute([$first,$last,$username,$passwordHash,$country,$phone,$city,$neighborhood !== '' ? $neighborhood : null,$locationConsent ? 1 : 0,$ipAddress,$gpsLat,$gpsLon,$gpsAddress,$inviterId]);
     $newRegistrationId = (int)$pdo->lastInsertId();
 
     // Every account gets its own room; the room code is an identifier, not an access password.
