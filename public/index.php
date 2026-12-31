@@ -98,8 +98,8 @@ footer{text-align:center;color:#718ba5;font-size:11px;padding:25px}
 <p class="hint">نام کاربری فقط حروف انگلیسی، عدد و زیرخط؛ رمز حداقل ۸ نویسه.</p></div>
 <section class="location-card">
 <h3>🛡️ ثبت اختیاری اطلاعات اتصال</h3>
-<p class="location-note">این گزینه اختیاری است. اگر رضایت بدهید و دکمه را بزنید، موقعیت دستگاه فقط همان یک‌بار دریافت می‌شود و برای تبدیل مختصات به نام خیابان/محله به سرویس OpenStreetMap ارسال می‌شود. شماره پلاک و واحد ذخیره نمی‌شود. اطلاعات ثبت‌شده فقط در پنل مدیران مجاز نمایش داده می‌شود. می‌توانید برای لغو رضایت و حذف زودتر اطلاعات از پشتیبانی درخواست بدهید. در صورت تأیید همکاری، اطلاعات مکانی حداکثر تا ۶۰ روز نگهداری و سپس پاک می‌شود. رد کردن این گزینه مانع ثبت‌نام نیست.</p>
-<label class="location-consent"><input type="checkbox" id="locationConsent" name="location_consent" value="1"><span>با ثبت یک‌باره IP اتصال و موقعیت دستگاه برای نمایش نام خیابان/محله به مدیران مجاز موافقم. می‌دانم برای تبدیل مختصات به نشانی، مختصات به OpenStreetMap ارسال می‌شود.</span></label>
+<p class="location-note">این گزینه اختیاری است. اگر رضایت بدهید و دکمه را بزنید، موقعیت تقریبی دستگاه فقط همان یک‌بار هنگام ثبت‌نام دریافت می‌شود و برای تبدیل مختصات به نام خیابان/محله به سرویس OpenStreetMap ارسال می‌شود. شماره پلاک و واحد ذخیره نمی‌شود. اطلاعات ثبت‌شده فقط در پنل مدیران مجاز نمایش داده می‌شود. می‌توانید برای لغو رضایت و حذف زودتر اطلاعات از پشتیبانی درخواست بدهید. در صورت تأیید همکاری، اطلاعات مکانی حداکثر تا ۶۰ روز نگهداری و سپس پاک می‌شود. موقعیت ذخیره‌شده گرد شده و برای تعیین پلاک یا نشانی خانه استفاده نمی‌شود. رد کردن این گزینه مانع ثبت‌نام نیست.</p>
+<label class="location-consent"><input type="checkbox" id="locationConsent" name="location_consent" value="1"><span>با ثبت یک‌باره IP اتصال و موقعیت تقریبی دستگاه هنگام ثبت‌نام برای نمایش محدوده خیابان/محله به مدیران مجاز موافقم. می‌دانم برای تبدیل مختصات به نشانی، مختصات به OpenStreetMap ارسال می‌شود.</span></label>
 <p id="locationStatus" class="location-status" role="status" aria-live="polite">این گزینه اختیاری است. پس از فعال‌کردن رضایت، دکمه دریافت موقعیت را بزنید.</p>
 <button type="button" id="getLocationButton" style="background:#176b89;margin:8px 0">دریافت موقعیت و نشانی خیابان</button>
 <input type="hidden" name="gps_lat" id="gpsLat" value="">
@@ -180,9 +180,9 @@ getLocationButton.addEventListener('click',function(){
   navigator.geolocation.getCurrentPosition(async function(pos){
     const lat=pos.coords.latitude;
     const lon=pos.coords.longitude;
-    gpsLat.value=(Math.round(lat*100)/100).toFixed(2);
-    gpsLon.value=(Math.round(lon*100)/100).toFixed(2);
-    locationStatus.textContent='موقعیت دریافت شد؛ در حال پیدا کردن نام خیابان و محله…';
+    gpsLat.value=(Math.round(lat*1000)/1000).toFixed(3);
+    gpsLon.value=(Math.round(lon*1000)/1000).toFixed(3);
+    locationStatus.textContent='موقعیت تقریبی دریافت شد (دقت اعلامی گوشی: حدود '+Math.round(pos.coords.accuracy)+' متر)؛ در حال پیدا کردن نام خیابان و محله…';
     try{
       const url='https://nominatim.openstreetmap.org/reverse?format=jsonv2&addressdetails=1&zoom=18&lat='+encodeURIComponent(lat)+'&lon='+encodeURIComponent(lon);
       const response=await fetch(url,{headers:{'Accept':'application/json'}});
