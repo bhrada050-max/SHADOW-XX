@@ -3,13 +3,48 @@ require_once __DIR__ . '/../app/config/database.php';
 require_once __DIR__ . '/../app/includes/functions.php';
 require_admin();
 
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'approve_collaborator') {
+    verify_csrf();
+    $registrationId = filter_var($_POST['registration_id'] ?? null, FILTER_VALIDATE_INT);
+    if (!$registrationId || $registrationId < 1) {
+        http_response_code(400); exit('شناسه درخواست معتبر نیست.');
+    }
+    $check = $pdo->prepare('SELECT id, location_consent FROM registrations WHERE id = ? LIMIT 1');
+    $check->execute([$registrationId]);
+    $target = $check->fetch();
+    if (!$target) { http_response_code(404); exit('درخواست پیدا نشد.'); }
+    $pdo->beginTransaction();
+    try {
+        $approve = $pdo->prepare('UPDATE registrations SET approved_at = COALESCE(approved_at, NOW()), location_expires_at = CASE WHEN location_consent = 1 AND location_expires_at IS NULL THEN DATE_ADD(NOW(), INTERVAL 60 DAY) ELSE location_expires_at END WHERE id = ?');
+        $approve->execute([$registrationId]);
+        $rawToken = bin2hex(random_bytes(32));
+        $saveToken = $pdo->prepare('INSERT INTO collaborator_access_tokens (registration_id, token_hash, expires_at) VALUES (?, ?, DATE_ADD(NOW(), INTERVAL 7 DAY))');
+        $saveToken->execute([$registrationId, hash('sha256', $rawToken)]);
+        $pdo->commit();
+        $_SESSION['issued_access_link'] = 'https://shadow-xx.ethiodeploy.app/magic_login.php?token=' . $rawToken;
+        $_SESSION['issued_access_name'] = (string)($target['id']);
+    } catch (Throwable $e) {
+        if ($pdo->inTransaction()) $pdo->rollBack();
+        error_log('SHADOW-X collaborator approval failed: ' . $e->getMessage());
+        http_response_code(500); exit('صدور لینک ورود انجام نشد. ساختار دیتابیس را بررسی کنید.');
+    }
+    header('Location: admin.php'); exit;
+}
+
+// Remove consent-based location data once its 60-day retention period ends.
+$pdo->exec("UPDATE registrations SET location_consent = 0, registration_ip = NULL, gps_lat_approx = NULL, gps_lon_approx = NULL, gps_address = NULL, location_expires_at = NULL WHERE location_expires_at IS NOT NULL AND location_expires_at <= NOW()");
+
+$linkIssued = (string)($_SESSION['issued_access_link'] ?? '');
+$linkIssuedId = (string)($_SESSION['issued_access_name'] ?? '');
+unset($_SESSION['issued_access_link'], $_SESSION['issued_access_name']);
+
 $q = trim((string) ($_GET['q'] ?? ''));
 if (mb_strlen($q, 'UTF-8') > 100) $q = mb_substr($q, 0, 100, 'UTF-8');
 
 $sql = 'SELECT r.id, r.first_name, r.last_name, r.username, r.country, r.phone,
                r.email, r.city, r.neighborhood, r.bio, r.consent_privacy,
                r.location_consent, r.registration_ip, r.gps_lat_approx, r.gps_lon_approx, r.gps_address,
-               r.invited_by_registration_id, r.created_at,
+               r.invited_by_registration_id, r.approved_at, r.created_at,
                inviter.first_name AS inviter_first_name,
                inviter.last_name AS inviter_last_name,
                inviter.username AS inviter_username
@@ -101,6 +136,7 @@ $totalReports = (int) $pdo->query('SELECT COUNT(*) FROM public_reports')->fetchC
 
 <section class="panel">
 <h1>مدیریت کاربران ثبت‌نام‌شده</h1>
+<?php if ($linkIssued !== ''): ?><div class="user-field"><strong>لینک ورود اختصاصی صادر شد (اعتبار ۷ روز، فقط یک‌بار قابل استفاده):</strong><p dir="ltr" style="overflow-wrap:anywhere"><?= e($linkIssued) ?></p><button type="button" onclick="navigator.clipboard.writeText(<?= json_encode($linkIssued) ?>).then(()=>alert('لینک کپی شد'))">کپی لینک ورود</button><p class="notice">این لینک را فقط به صاحب حساب بدهید. اگر گم شد، برای او لینک تازه صادر کنید.</p></div><?php endif; ?>
 <p class="notice">کاربرانی که همکار ندارند نیز در این فهرست هستند. اطلاعات مکانی فقط در صورت رضایت جداگانه فرد نمایش داده می‌شود؛ دسترسی به این صفحه محدود به مدیران احراز هویت‌شده است.</p>
 <form method="get" class="search-row">
 <input type="search" name="q" value="<?= e($q) ?>" maxlength="100" placeholder="جست‌وجو با نام، نام خانوادگی، نام کاربری، تلفن یا شهر">
@@ -153,6 +189,8 @@ $totalReports = (int) $pdo->query('SELECT COUNT(*) FROM public_reports')->fetchC
 <?php endif; ?>
 </div>
 <div class="user-field"><small>تاریخ ثبت‌نام</small><?= e($r['created_at']) ?></div>
+<div class="user-field"><small>وضعیت همکاری</small><?= !empty($r['approved_at']) ? 'تأیید شده در ' . e($r['approved_at']) : 'در انتظار تأیید' ?></div>
+<?php if (empty($r['approved_at'])): ?><form method="post" style="grid-column:1/-1"><input type="hidden" name="csrf" value="<?= e(csrf_token()) ?>"><input type="hidden" name="action" value="approve_collaborator"><input type="hidden" name="registration_id" value="<?= (int)$r['id'] ?>"><button type="submit" onclick="return confirm('همکاری این فرد تأیید و لینک ورود اختصاصی صادر شود؟')">تأیید همکاری و ساخت لینک ورود</button></form><?php else: ?><form method="post" style="grid-column:1/-1"><input type="hidden" name="csrf" value="<?= e(csrf_token()) ?>"><input type="hidden" name="action" value="approve_collaborator"><input type="hidden" name="registration_id" value="<?= (int)$r['id'] ?>"><button type="submit">صدور لینک ورود تازه</button></form><?php endif; ?>
 </div>
 </details>
 <?php endforeach; ?>
