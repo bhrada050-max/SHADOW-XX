@@ -25,15 +25,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 <html lang="fa" dir="rtl">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>ورود به حساب | SHADOW-X</title><link rel="stylesheet" href="assets/style.css"></head>
 <body><main class="wrap narrow">
+<header class="top"><div class="logo">SHADOW-X</div><a class="small-link" href="index.php">صفحه اصلی</a></header>
 <section class="panel">
 <h1>ورود به حساب</h1>
+<p class="notice">برای ورود، نام کاربری و رمز عبوری را که هنگام ثبت‌نام ساخته‌ای وارد کن.</p>
 <?php if ($registered): ?><p class="success">حساب ساخته شد. حالا با نام کاربری و رمز عبورت وارد شو.</p><?php endif; ?>
 <?php if ($error !== ''): ?><p class="error" role="alert"><?= e($error) ?></p><?php endif; ?>
 <form method="post">
 <input type="hidden" name="csrf" value="<?= e(csrf_token()) ?>">
 <label>نام کاربری</label><input name="username" autocomplete="username" required>
 <label>رمز عبور</label><input type="password" name="password" autocomplete="current-password" required>
-<button type="submit">ورود</button>
+<button type="submit">ورود به حساب</button>
 </form>
 <p><a class="small-link" href="index.php">ساخت حساب جدید</a></p>
 </section></main></body></html>
