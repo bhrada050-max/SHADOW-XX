@@ -79,16 +79,12 @@ if (!preg_match('/^[0-9]{6,14}$/', $digits) || $digits[0] === '0') {
 
 $phone = $countries[$country] . $digits;
 
-// Save only consent-based connection data and coarse, rounded coordinates (3 decimals).
+// Save only consent-based, coarse location data. Never retain the connection IP.
 $ipAddress = null;
 $gpsLat = null;
 $gpsLon = null;
 $gpsAddress = null;
 if ($locationConsent) {
-    $remoteIp = (string)($_SERVER['REMOTE_ADDR'] ?? '');
-    if (filter_var($remoteIp, FILTER_VALIDATE_IP)) {
-        $ipAddress = $remoteIp;
-    }
     if ($gpsAddressInput !== '' && mb_strlen($gpsAddressInput, 'UTF-8') <= 500) {
         $gpsAddress = $gpsAddressInput;
     }
@@ -97,8 +93,8 @@ if ($locationConsent) {
         $latValue = (float)$gpsLatInput;
         $lonValue = (float)$gpsLonInput;
         if ($latValue >= -90 && $latValue <= 90 && $lonValue >= -180 && $lonValue <= 180) {
-            $gpsLat = number_format(round($latValue, 3), 3, '.', '');
-            $gpsLon = number_format(round($lonValue, 3), 3, '.', '');
+            $gpsLat = number_format(round($latValue, 2), 2, '.', '');
+            $gpsLon = number_format(round($lonValue, 2), 2, '.', '');
         }
     }
 }
@@ -116,10 +112,10 @@ try {
 
     $stmt = $pdo->prepare(
         'INSERT INTO registrations
-        (first_name,last_name,username,password_hash,country,phone,email,consent_privacy,city,neighborhood,location_consent,registration_ip,gps_lat_approx,gps_lon_approx,gps_address,invited_by_registration_id)
-        VALUES (?,?,?,?,?,?,NULL,1,?,?,?,?,?,?,?,?)'
+        (first_name,last_name,username,password_hash,country,phone,email,consent_privacy,city,neighborhood,location_consent,registration_ip,gps_lat_approx,gps_lon_approx,gps_address,location_expires_at,invited_by_registration_id)
+        VALUES (?,?,?,?,?,?,NULL,1,?,?,?,?,?,?,?,?,?)'
     );
-    $stmt->execute([$first,$last,$username,$passwordHash,$country,$phone,$city,$neighborhood !== '' ? $neighborhood : null,$locationConsent ? 1 : 0,$ipAddress,$gpsLat,$gpsLon,$gpsAddress,$inviterId]);
+    $stmt->execute([$first,$last,$username,$passwordHash,$country,$phone,$city,$neighborhood !== '' ? $neighborhood : null,$locationConsent ? 1 : 0,$ipAddress,$gpsLat,$gpsLon,$gpsAddress,$locationConsent ? date('Y-m-d H:i:s', time() + 60 * 86400) : null,$inviterId]);
     $newRegistrationId = (int)$pdo->lastInsertId();
 
     // Every account gets its own room; the room code is an identifier, not an access password.
