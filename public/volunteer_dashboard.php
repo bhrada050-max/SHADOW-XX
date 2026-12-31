@@ -101,10 +101,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $_SESSION['room_notice'] = $leave->rowCount() ? 'از میز خارج شدی.' : 'عضویت فعال پیدا نشد.';
         } elseif ($action === 'set_password') {
             $newPassword = (string)($_POST['new_password'] ?? '');
+            $newUsername = trim((string)($_POST['new_username'] ?? ''));
+            if (!preg_match('/^[A-Za-z0-9_]{4,40}$/', $newUsername)) throw new RuntimeException('نام کاربری باید ۴ تا ۴۰ نویسه و فقط شامل حروف انگلیسی، عدد یا زیرخط باشد.');
             if (strlen($newPassword) < 8 || strlen($newPassword) > 100) throw new RuntimeException('رمز باید حداقل ۸ نویسه باشد.');
-            $savePassword = $pdo->prepare('UPDATE registrations SET password_hash=? WHERE id=?');
-            $savePassword->execute([password_hash($newPassword, PASSWORD_DEFAULT), $myId]);
-            $_SESSION['room_notice'] = 'رمز عبور حساب ذخیره شد.';
+            $savePassword = $pdo->prepare('UPDATE registrations SET username=?, password_hash=? WHERE id=?');
+            $savePassword->execute([$newUsername, password_hash($newPassword, PASSWORD_DEFAULT), $myId]);
+            $_SESSION['volunteer_username'] = $newUsername;
+            $_SESSION['room_notice'] = 'نام کاربری و رمز عبور حساب ذخیره شد.';
         }
     } catch (Throwable $e) {
         if ($pdo->inTransaction()) $pdo->rollBack();
@@ -157,7 +160,7 @@ body{background:radial-gradient(ellipse at 12% 8%,#32106b 0,transparent 35%),#07
 <?php if (!$members): ?><p class="muted">هنوز عضوی تأیید نشده است.</p><?php else: foreach ($members as $member): ?><div class="member"><div><strong><?= e($member['first_name'].' '.$member['last_name']) ?></strong><div class="muted">@<?= e($member['username']) ?> · اعتبار تا <?= e(date('Y/m/d',strtotime($member['expires_at']))) ?></div></div></div><?php endforeach; endif; ?></div>
 <div class="room-card"><h2>میزهایی که عضو آن‌ها هستم</h2>
 <?php if (!$myRooms): ?><p class="muted">عضو میز دیگری نیستی.</p><?php else: foreach ($myRooms as $room): ?><div class="member"><div><strong>میز <?= e($room['room_code']) ?></strong><div class="muted">صاحب میز: <?= e($room['first_name'].' '.$room['last_name']) ?> · اعتبار تا <?= e(date('Y/m/d',strtotime($room['expires_at']))) ?></div></div><form method="post" onsubmit="return confirm('از این میز خارج می‌شوی. ادامه می‌دهی؟')"><input type="hidden" name="csrf" value="<?= e(csrf_token()) ?>"><input type="hidden" name="action" value="leave_room"><input type="hidden" name="membership_id" value="<?= (int)$room['membership_id'] ?>"><button type="submit">خروج از میز</button></form></div><?php endforeach; endif; ?></div>
-<div class="room-card"><h2>تنظیم رمز عبور</h2><p class="muted">اگر با لینک یک‌بارمصرف وارد حساب قدیمی شده‌ای، اینجا برای ورودهای بعدی رمز تعیین کن.</p><form method="post"><input type="hidden" name="csrf" value="<?= e(csrf_token()) ?>"><input type="hidden" name="action" value="set_password"><label>رمز جدید</label><input type="password" name="new_password" minlength="8" maxlength="100" required><button type="submit">ذخیره رمز</button></form></div>
+<div class="room-card"><h2>تنظیم رمز عبور</h2><p class="muted">اگر با لینک یک‌بارمصرف وارد حساب قدیمی شده‌ای، اینجا برای ورودهای بعدی رمز تعیین کن.</p><form method="post"><input type="hidden" name="csrf" value="<?= e(csrf_token()) ?>"><input type="hidden" name="action" value="set_password"><label>نام کاربری</label><input name="new_username" minlength="4" maxlength="40" pattern="[A-Za-z0-9_]+" value="<?= e($account['username']) ?>" required><label>رمز جدید</label><input type="password" name="new_password" minlength="8" maxlength="100" required><button type="submit">ذخیره نام کاربری و رمز</button></form></div>
 </section></main>
 <script>
 async function copyText(id,statusId){const value=document.getElementById(id)?.textContent?.trim()||'';const status=document.getElementById(statusId);try{await navigator.clipboard.writeText(value);status.textContent='کپی شد.';}catch(e){status.textContent='کپی خودکار ممکن نیست؛ متن را لمس طولانی کن و کپی را بزن.';}}
