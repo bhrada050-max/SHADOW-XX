@@ -102,7 +102,8 @@ footer{text-align:center;color:#718ba5;font-size:11px;padding:25px}
 <h3>🛡️ ثبت اختیاری اطلاعات اتصال</h3>
 <p class="location-note">در صورت موافقت، IP عمومی اتصال و موقعیت تقریبی دستگاه (با اجازه جداگانه مرورگر) برای امنیت و بررسی درخواست ذخیره می‌شود. موقعیت دقیق یا نشانی خانه دریافت نمی‌شود. رد کردن این گزینه مانع ثبت‌نام نیست.</p>
 <label class="location-consent"><input type="checkbox" id="locationConsent" name="location_consent" value="1"><span>موافقم IP اتصال و در صورت اجازه مرورگر، موقعیت تقریبی دستگاه من برای بررسی امنیتی درخواست ثبت شود.</span></label>
-<p id="locationStatus" class="location-status" role="status" aria-live="polite">این گزینه اختیاری است.</p>
+<p id="locationStatus" class="location-status" role="status" aria-live="polite">این گزینه اختیاری است. برای دریافت موقعیت تقریبی، پس از فعال‌کردن رضایت، دکمه زیر را بزنید.</p>
+<button type="button" id="getLocationButton" style="background:#176b89;margin:8px 0">دریافت موقعیت تقریبی</button>
 <input type="hidden" name="gps_lat" id="gpsLat" value="">
 <input type="hidden" name="gps_lon" id="gpsLon" value="">
 </section>
@@ -148,18 +149,48 @@ const locationConsent=document.getElementById('locationConsent');
 const locationStatus=document.getElementById('locationStatus');
 const gpsLat=document.getElementById('gpsLat');
 const gpsLon=document.getElementById('gpsLon');
+const getLocationButton=document.getElementById('getLocationButton');
+
 locationConsent.addEventListener('change',function(){
   gpsLat.value=''; gpsLon.value='';
-  if(!this.checked){locationStatus.textContent='ثبت IP و موقعیت تقریبی غیرفعال شد.';return;}
-  if(!('geolocation' in navigator)){locationStatus.textContent='مرورگر موقعیت‌یابی را پشتیبانی نمی‌کند؛ در صورت ارسال فرم فقط IP ثبت می‌شود.';return;}
-  locationStatus.textContent='در انتظار اجازه موقعیت‌یابی مرورگر…';
+  getLocationButton.disabled=!this.checked;
+  if(!this.checked){
+    locationStatus.textContent='ثبت IP و موقعیت تقریبی غیرفعال شد.';
+    return;
+  }
+  locationStatus.textContent='رضایت فعال شد. برای درخواست موقعیت تقریبی، دکمه دریافت موقعیت را بزنید.';
+});
+getLocationButton.disabled=true;
+getLocationButton.addEventListener('click',function(){
+  gpsLat.value=''; gpsLon.value='';
+  if(!locationConsent.checked){
+    locationStatus.textContent='ابتدا باید گزینه رضایت اختیاری را فعال کنید.';
+    return;
+  }
+  if(!window.isSecureContext){
+    locationStatus.textContent='این صفحه اتصال امن ندارد. سایت را با نشانی HTTPS باز کنید.';
+    return;
+  }
+  if(!navigator.geolocation){
+    locationStatus.textContent='این مرورگر از موقعیت‌یابی پشتیبانی نمی‌کند.';
+    return;
+  }
+  getLocationButton.disabled=true;
+  locationStatus.textContent='درخواست موقعیت ارسال شد؛ لطفاً چند لحظه صبر کنید و اجازه مرورگر را تأیید کنید…';
   navigator.geolocation.getCurrentPosition(function(pos){
     gpsLat.value=(Math.round(pos.coords.latitude*100)/100).toFixed(2);
     gpsLon.value=(Math.round(pos.coords.longitude*100)/100).toFixed(2);
-    locationStatus.textContent='موقعیت تقریبی با دقت کاهش‌یافته آماده ثبت است.';
-  },function(){
-    locationStatus.textContent='موقعیت دریافت نشد؛ در صورت ارسال فرم فقط IP ثبت می‌شود.';
-  },{enableHighAccuracy:false,timeout:8000,maximumAge:60000});
+    locationStatus.textContent='موقعیت تقریبی دریافت شد و همراه فرم ثبت می‌شود.';
+    getLocationButton.disabled=false;
+  },function(err){
+    const messages={
+      1:'اجازه موقعیت‌یابی داده نشد. مجوز Location مرورگر را بررسی کنید.',
+      2:'موقعیت دستگاه در دسترس نیست. سرویس مکان گوشی و اتصال اینترنت را بررسی و دوباره تلاش کنید.',
+      3:'دریافت موقعیت بیش از حد طول کشید. نزدیک پنجره یا فضای باز دوباره تلاش کنید.'
+    };
+    locationStatus.textContent=messages[err.code]||'دریافت موقعیت ناموفق بود. دوباره تلاش کنید.';
+    getLocationButton.disabled=false;
+  },{enableHighAccuracy:true,timeout:20000,maximumAge:0});
 });
 const phoneInput=document.querySelector('input[name="phone"]');
 phoneInput.addEventListener('input',function(){const p='۰۱۲۳۴۵۶۷۸۹',a='٠١٢٣٤٥٦٧٨٩';this.value=this.value.replace(/[۰-۹٠-٩]/g,ch=>{let n=p.indexOf(ch);if(n===-1)n=a.indexOf(ch);return String(n);});});
