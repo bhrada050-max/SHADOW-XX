@@ -149,7 +149,7 @@ body{background:radial-gradient(ellipse at 12% 8%,#32106b 0,transparent 35%),#07
 .member form{margin:0}.member button{width:auto;margin:0}.actions{display:flex;gap:8px;flex-wrap:wrap}.actions form{margin:0}.actions button{width:auto}
 </style></head>
 <body><main class="wrap">
-<header class="top"><div class="logo">SHADOW-X / MY ROOM</div><a class="small-link" href="volunteer_logout.php">خروج از حساب</a></header>
+<header class="top"><div class="logo">SHADOW-X / MY ROOM</div><nav class="actions" aria-label="ناوبری"><a class="small-link" href="index.php">صفحه اصلی</a><a class="small-link" href="volunteer_logout.php">خروج از حساب</a></nav></header>
 <section class="panel">
 <h1>میز همکاری من</h1><p>سلام <?= e($account['first_name']) ?>؛ این میز متعلق به حساب توست و فقط خودت درخواست‌های عضویت آن را تأیید یا رد می‌کنی.</p>
 <?php if ($notice !== ''): ?><p class="success" role="status"><?= e($notice) ?></p><?php endif; ?>
@@ -168,5 +168,5 @@ body{background:radial-gradient(ellipse at 12% 8%,#32106b 0,transparent 35%),#07
 <div class="room-card"><h2>تنظیم رمز عبور</h2><p class="muted">اگر با لینک یک‌بارمصرف وارد حساب قدیمی شده‌ای، اینجا برای ورودهای بعدی رمز تعیین کن.</p><form method="post"><input type="hidden" name="csrf" value="<?= e(csrf_token()) ?>"><input type="hidden" name="action" value="set_password"><label>نام کاربری</label><input name="new_username" minlength="4" maxlength="40" pattern="[A-Za-z0-9_]+" value="<?= e($account['username']) ?>" required><label>رمز جدید</label><input type="password" name="new_password" minlength="8" maxlength="100" required><button type="submit">ذخیره نام کاربری و رمز</button></form></div>
 </section></main>
 <script>
-async function copyText(id,statusId){const value=document.getElementById(id)?.textContent?.trim()||'';const status=document.getElementById(statusId);try{await navigator.clipboard.writeText(value);status.textContent='کپی شد.';}catch(e){status.textContent='کپی خودکار ممکن نیست؛ متن را لمس طولانی کن و کپی را بزن.';}}
+async function copyText(id,statusId){const node=document.getElementById(id);const status=document.getElementById(statusId);const value=node?.textContent?.trim()||'';if(!value||!status)return;try{if(navigator.clipboard&&window.isSecureContext){await navigator.clipboard.writeText(value);}else{const field=document.createElement('textarea');field.value=value;field.setAttribute('readonly','');field.style.position='fixed';field.style.opacity='0';document.body.appendChild(field);field.select();const copied=document.execCommand('copy');field.remove();if(!copied)throw new Error('copy_failed');}status.textContent='با موفقیت کپی شد.';}catch(e){status.textContent='کپی خودکار در این مرورگر در دسترس نیست؛ متن را انتخاب و کپی کن.';}}
 </script></body></html>
