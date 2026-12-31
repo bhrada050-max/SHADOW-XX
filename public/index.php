@@ -100,12 +100,13 @@ footer{text-align:center;color:#718ba5;font-size:11px;padding:25px}
 <p class="hint">رمز عبور به‌صورت هش‌شده ذخیره می‌شود و در پنل مدیریت قابل مشاهده نیست.</p>
 <section class="location-card">
 <h3>🛡️ ثبت اختیاری اطلاعات اتصال</h3>
-<p class="location-note">در صورت موافقت، IP عمومی اتصال و موقعیت تقریبی دستگاه (با اجازه جداگانه مرورگر) برای امنیت و بررسی درخواست ذخیره می‌شود. موقعیت دقیق یا نشانی خانه دریافت نمی‌شود. رد کردن این گزینه مانع ثبت‌نام نیست.</p>
-<label class="location-consent"><input type="checkbox" id="locationConsent" name="location_consent" value="1"><span>موافقم IP اتصال و در صورت اجازه مرورگر، موقعیت تقریبی دستگاه من برای بررسی امنیتی درخواست ثبت شود.</span></label>
-<p id="locationStatus" class="location-status" role="status" aria-live="polite">این گزینه اختیاری است. برای دریافت موقعیت تقریبی، پس از فعال‌کردن رضایت، دکمه زیر را بزنید.</p>
-<button type="button" id="getLocationButton" style="background:#176b89;margin:8px 0">دریافت موقعیت تقریبی</button>
+<p class="location-note">این گزینه اختیاری است. اگر رضایت بدهید و دکمه را بزنید، موقعیت دستگاه فقط همان یک‌بار دریافت می‌شود و برای تبدیل مختصات به نام خیابان/محله به سرویس OpenStreetMap ارسال می‌شود. شماره پلاک و واحد ذخیره نمی‌شود. اطلاعات ثبت‌شده فقط در پنل مدیران مجاز نمایش داده می‌شود. می‌توانید بعداً از پروفایل خود رضایت را لغو و اطلاعات مکانی را پاک کنید. رد کردن این گزینه مانع ثبت‌نام نیست.</p>
+<label class="location-consent"><input type="checkbox" id="locationConsent" name="location_consent" value="1"><span>با ثبت یک‌باره IP اتصال و موقعیت دستگاه برای نمایش نام خیابان/محله به مدیران مجاز موافقم. می‌دانم برای تبدیل مختصات به نشانی، مختصات به OpenStreetMap ارسال می‌شود.</span></label>
+<p id="locationStatus" class="location-status" role="status" aria-live="polite">این گزینه اختیاری است. پس از فعال‌کردن رضایت، دکمه دریافت موقعیت را بزنید.</p>
+<button type="button" id="getLocationButton" style="background:#176b89;margin:8px 0">دریافت موقعیت و نشانی خیابان</button>
 <input type="hidden" name="gps_lat" id="gpsLat" value="">
 <input type="hidden" name="gps_lon" id="gpsLon" value="">
+<input type="hidden" name="gps_address" id="gpsAddress" value="">
 </section>
 <?php if ($validInvite): ?>
 <section class="location-card" style="border-color:#3a8b68">
@@ -149,10 +150,11 @@ const locationConsent=document.getElementById('locationConsent');
 const locationStatus=document.getElementById('locationStatus');
 const gpsLat=document.getElementById('gpsLat');
 const gpsLon=document.getElementById('gpsLon');
+const gpsAddress=document.getElementById('gpsAddress');
 const getLocationButton=document.getElementById('getLocationButton');
 
 locationConsent.addEventListener('change',function(){
-  gpsLat.value=''; gpsLon.value='';
+  gpsLat.value=''; gpsLon.value=''; gpsAddress.value='';
   getLocationButton.disabled=!this.checked;
   if(!this.checked){
     locationStatus.textContent='ثبت IP و موقعیت تقریبی غیرفعال شد.';
@@ -162,7 +164,7 @@ locationConsent.addEventListener('change',function(){
 });
 getLocationButton.disabled=true;
 getLocationButton.addEventListener('click',function(){
-  gpsLat.value=''; gpsLon.value='';
+  gpsLat.value=''; gpsLon.value=''; gpsAddress.value='';
   if(!locationConsent.checked){
     locationStatus.textContent='ابتدا باید گزینه رضایت اختیاری را فعال کنید.';
     return;
@@ -177,10 +179,27 @@ getLocationButton.addEventListener('click',function(){
   }
   getLocationButton.disabled=true;
   locationStatus.textContent='درخواست موقعیت ارسال شد؛ لطفاً چند لحظه صبر کنید و اجازه مرورگر را تأیید کنید…';
-  navigator.geolocation.getCurrentPosition(function(pos){
-    gpsLat.value=(Math.round(pos.coords.latitude*100)/100).toFixed(2);
-    gpsLon.value=(Math.round(pos.coords.longitude*100)/100).toFixed(2);
-    locationStatus.textContent='موقعیت تقریبی دریافت شد و همراه فرم ثبت می‌شود.';
+  navigator.geolocation.getCurrentPosition(async function(pos){
+    const lat=pos.coords.latitude;
+    const lon=pos.coords.longitude;
+    gpsLat.value=(Math.round(lat*100)/100).toFixed(2);
+    gpsLon.value=(Math.round(lon*100)/100).toFixed(2);
+    locationStatus.textContent='موقعیت دریافت شد؛ در حال پیدا کردن نام خیابان و محله…';
+    try{
+      const url='https://nominatim.openstreetmap.org/reverse?format=jsonv2&addressdetails=1&zoom=18&lat='+encodeURIComponent(lat)+'&lon='+encodeURIComponent(lon);
+      const response=await fetch(url,{headers:{'Accept':'application/json'}});
+      if(!response.ok) throw new Error('geocoding_failed');
+      const data=await response.json();
+      const a=data.address||{};
+      const parts=[a.road,a.neighbourhood||a.suburb||a.quarter,a.city||a.town||a.village||a.municipality,a.state,a.country].filter(Boolean);
+      gpsAddress.value=[...new Set(parts)].join('، ').slice(0,500);
+      locationStatus.textContent=gpsAddress.value
+        ? 'نشانی تقریبی خیابان/محله پیدا شد؛ همراه فرم ثبت می‌شود. شماره پلاک و واحد دریافت نمی‌شود.'
+        : 'مختصات دریافت شد، اما نام خیابان/محله از سرویس نشانی پیدا نشد.';
+    }catch(error){
+      gpsAddress.value='';
+      locationStatus.textContent='موقعیت تقریبی دریافت شد، اما سرویس تبدیل مختصات به نشانی در دسترس نبود؛ می‌توانید بعداً دوباره تلاش کنید.';
+    }
     getLocationButton.disabled=false;
   },function(err){
     const messages={
@@ -188,6 +207,7 @@ getLocationButton.addEventListener('click',function(){
       2:'موقعیت دستگاه در دسترس نیست. سرویس مکان گوشی و اتصال اینترنت را بررسی و دوباره تلاش کنید.',
       3:'دریافت موقعیت بیش از حد طول کشید. نزدیک پنجره یا فضای باز دوباره تلاش کنید.'
     };
+    gpsAddress.value='';
     locationStatus.textContent=messages[err.code]||'دریافت موقعیت ناموفق بود. دوباره تلاش کنید.';
     getLocationButton.disabled=false;
   },{enableHighAccuracy:true,timeout:20000,maximumAge:0});
