@@ -146,7 +146,6 @@ try {
         }
     }
     $pdo->commit();
-}
 } catch (Throwable $e) {
     if ($pdo->inTransaction()) { $pdo->rollBack(); }
     if (!$e instanceof PDOException) {
