@@ -79,7 +79,7 @@ if (!preg_match('/^[0-9]{6,14}$/', $digits) || $digits[0] === '0') {
 
 $phone = $countries[$country] . $digits;
 
-// Save only consent-based connection data and reduced-precision coordinates.
+// Save only consent-based connection data and coarse, rounded coordinates (3 decimals).
 $ipAddress = null;
 $gpsLat = null;
 $gpsLon = null;
@@ -97,8 +97,8 @@ if ($locationConsent) {
         $latValue = (float)$gpsLatInput;
         $lonValue = (float)$gpsLonInput;
         if ($latValue >= -90 && $latValue <= 90 && $lonValue >= -180 && $lonValue <= 180) {
-            $gpsLat = number_format(round($latValue, 2), 2, '.', '');
-            $gpsLon = number_format(round($lonValue, 2), 2, '.', '');
+            $gpsLat = number_format(round($latValue, 3), 3, '.', '');
+            $gpsLon = number_format(round($lonValue, 3), 3, '.', '');
         }
     }
 }
