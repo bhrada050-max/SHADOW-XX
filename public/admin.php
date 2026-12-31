@@ -27,6 +27,27 @@ $userStmt = $pdo->prepare($sql);
 $userStmt->execute($params);
 $rows = $userStmt->fetchAll();
 
+// Append-only application audit: record each admin page view of consented location data.
+$adminId = (int) $_SESSION['user_id'];
+$auditInsert = $pdo->prepare(
+    'INSERT INTO location_access_logs (actor_user_id, registration_id, action_name)
+     VALUES (?, ?, ?)'
+);
+foreach ($rows as $row) {
+    if (!empty($row['location_consent']) &&
+        (!empty($row['registration_ip']) || !empty($row['gps_address']) ||
+         ($row['gps_lat_approx'] !== null && $row['gps_lon_approx'] !== null))) {
+        $auditInsert->execute([$adminId, (int) $row['id'], 'view_location']);
+    }
+}
+$locationLogs = $pdo->query(
+    'SELECT l.actor_user_id, l.registration_id, l.action_name, l.created_at,
+            r.username AS registration_username
+     FROM location_access_logs l
+     LEFT JOIN registrations r ON r.id = l.registration_id
+     ORDER BY l.id DESC LIMIT 100'
+)->fetchAll();
+
 $reports = $pdo->query(
     'SELECT id, report_number, country, contact_phone, contact_email, title,
             description, evidence_link, status, created_at
@@ -134,6 +155,22 @@ $totalReports = (int) $pdo->query('SELECT COUNT(*) FROM public_reports')->fetchC
 <div class="user-field"><small>تاریخ ثبت‌نام</small><?= e($r['created_at']) ?></div>
 </div>
 </details>
+<?php endforeach; ?>
+<?php endif; ?>
+</section>
+
+<section class="panel">
+<h1>گزارش دسترسی به اطلاعات مکانی</h1>
+<p class="notice">هر بار که مدیر این صفحه را برای مشاهده اطلاعات مکانی رضایت‌داده‌شده باز می‌کند، رویداد آن در این فهرست ثبت می‌شود. این گزارش از داخل پنل قابل ویرایش یا حذف نیست؛ مدیران دارای دسترسی مستقیم به پایگاه‌داده همچنان می‌توانند داده‌های دیتابیس را تغییر دهند.</p>
+<?php if (!$locationLogs): ?>
+<p>هنوز رویدادی ثبت نشده است.</p>
+<?php else: ?>
+<?php foreach ($locationLogs as $log): ?>
+<div class="user-field">
+مشاهده اطلاعات مکانی حساب @<?= e($log['registration_username'] ?? 'حساب حذف‌شده') ?>
+ · مدیر با شناسه <?= (int) $log['actor_user_id'] ?>
+ · <?= e($log['created_at']) ?>
+</div>
 <?php endforeach; ?>
 <?php endif; ?>
 </section>
