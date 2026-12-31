@@ -75,6 +75,31 @@ BEGIN
         ALTER TABLE registrations ADD COLUMN bio VARCHAR(240) NULL AFTER neighborhood;
     END IF;
 
+    IF NOT EXISTS (
+        SELECT 1 FROM INFORMATION_SCHEMA.COLUMNS
+        WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'registrations' AND COLUMN_NAME = 'approved_at'
+    ) THEN
+        ALTER TABLE registrations ADD COLUMN approved_at DATETIME NULL;
+    END IF;
+
+    IF NOT EXISTS (
+        SELECT 1 FROM INFORMATION_SCHEMA.COLUMNS
+        WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'registrations' AND COLUMN_NAME = 'location_expires_at'
+    ) THEN
+        ALTER TABLE registrations ADD COLUMN location_expires_at DATETIME NULL;
+    END IF;
+
+    CREATE TABLE IF NOT EXISTS collaborator_access_tokens (
+        id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+        registration_id BIGINT UNSIGNED NOT NULL,
+        token_hash CHAR(64) NOT NULL UNIQUE,
+        expires_at DATETIME NOT NULL,
+        used_at DATETIME NULL,
+        created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        INDEX idx_access_tokens_registration (registration_id),
+        INDEX idx_access_tokens_expiry (expires_at)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
     CREATE TABLE IF NOT EXISTS location_access_logs (
         id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
         actor_user_id BIGINT UNSIGNED NOT NULL,
