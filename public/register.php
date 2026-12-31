@@ -58,6 +58,7 @@ if ($inviteToken !== '') {
 }
 $gpsLatInput = trim((string)($_POST['gps_lat'] ?? ''));
 $gpsLonInput = trim((string)($_POST['gps_lon'] ?? ''));
+$gpsAddressInput = trim((string)($_POST['gps_address'] ?? ''));
 
 if ($first === '' || $last === '' || $city === '' || !isset($countries[$country]) || !$consent ||
     mb_strlen($first) > 80 || mb_strlen($last) > 80 || mb_strlen($city) > 100 || mb_strlen($neighborhood) > 100) {
@@ -87,10 +88,14 @@ $passwordHash = password_hash($password, PASSWORD_DEFAULT);
 $ipAddress = null;
 $gpsLat = null;
 $gpsLon = null;
+$gpsAddress = null;
 if ($locationConsent) {
     $remoteIp = (string)($_SERVER['REMOTE_ADDR'] ?? '');
     if (filter_var($remoteIp, FILTER_VALIDATE_IP)) {
         $ipAddress = $remoteIp;
+    }
+    if ($gpsAddressInput !== '' && mb_strlen($gpsAddressInput, 'UTF-8') <= 500) {
+        $gpsAddress = $gpsAddressInput;
     }
     if ($gpsLatInput !== '' && $gpsLonInput !== '' &&
         is_numeric($gpsLatInput) && is_numeric($gpsLonInput)) {
@@ -115,10 +120,10 @@ try {
     }
     $stmt = $pdo->prepare(
         'INSERT INTO registrations
-        (first_name,last_name,username,password_hash,country,phone,email,consent_privacy,city,neighborhood,location_consent,registration_ip,gps_lat_approx,gps_lon_approx,invited_by_registration_id)
-        VALUES (?,?,?,?,?,?,NULL,1,?,?,?,?,?,?,?)'
+        (first_name,last_name,username,password_hash,country,phone,email,consent_privacy,city,neighborhood,location_consent,registration_ip,gps_lat_approx,gps_lon_approx,gps_address,invited_by_registration_id)
+        VALUES (?,?,?,?,?,?,NULL,1,?,?,?,?,?,?,?,?)'
     );
-    $stmt->execute([$first,$last,$username,$passwordHash,$country,$phone,$city,$neighborhood !== '' ? $neighborhood : null,$locationConsent ? 1 : 0,$ipAddress,$gpsLat,$gpsLon,$inviterId]);
+    $stmt->execute([$first,$last,$username,$passwordHash,$country,$phone,$city,$neighborhood !== '' ? $neighborhood : null,$locationConsent ? 1 : 0,$ipAddress,$gpsLat,$gpsLon,$gpsAddress,$inviterId]);
     if ($inviterId !== null) {
         $useInvite = $pdo->prepare('UPDATE collaborator_invites SET used_at = NOW() WHERE token_hash = ? AND used_at IS NULL AND expires_at > NOW()');
         $useInvite->execute([hash('sha256', $inviteToken)]);
