@@ -98,8 +98,8 @@ footer{text-align:center;color:#718ba5;font-size:11px;padding:25px}
 <p class="hint">نام کاربری فقط حروف انگلیسی، عدد و زیرخط؛ رمز حداقل ۸ نویسه.</p></div>
 <section class="location-card">
 <h3>🛡️ ثبت اختیاری اطلاعات اتصال</h3>
-<p class="location-note">این گزینه اختیاری است. اگر رضایت بدهید و دکمه را بزنید، موقعیت تقریبی دستگاه فقط همان یک‌بار هنگام ثبت‌نام دریافت می‌شود و برای تبدیل مختصات به نام خیابان/محله به سرویس OpenStreetMap ارسال می‌شود. شماره پلاک و واحد ذخیره نمی‌شود. اطلاعات ثبت‌شده فقط در پنل مدیران مجاز نمایش داده می‌شود. می‌توانید برای لغو رضایت و حذف زودتر اطلاعات از پشتیبانی درخواست بدهید. در صورت تأیید همکاری، اطلاعات مکانی حداکثر تا ۶۰ روز نگهداری و سپس پاک می‌شود. موقعیت ذخیره‌شده گرد شده و برای تعیین پلاک یا نشانی خانه استفاده نمی‌شود. رد کردن این گزینه مانع ثبت‌نام نیست.</p>
-<label class="location-consent"><input type="checkbox" id="locationConsent" name="location_consent" value="1"><span>با ثبت یک‌باره IP اتصال و موقعیت تقریبی دستگاه هنگام ثبت‌نام برای نمایش محدوده خیابان/محله به مدیران مجاز موافقم. می‌دانم برای تبدیل مختصات به نشانی، مختصات به OpenStreetMap ارسال می‌شود.</span></label>
+<p class="location-note">این گزینه اختیاری است. فقط اگر رضایت بدهید و دکمه را بزنید، موقعیت تقریبی دستگاه یک‌بار هنگام ثبت‌نام دریافت می‌شود. مختصات پیش از ذخیره و ارسال به OpenStreetMap به محدوده‌ای حدود یک کیلومتر گرد می‌شود؛ نشانی فقط محدوده کلی خیابان/محله را نشان می‌دهد، نه پلاک یا خانه. این اطلاعات فقط برای مدیران مجاز نمایش داده می‌شود و حداکثر ۶۰ روز نگهداری می‌شود. می‌توانید رضایت را لغو کنید و درخواست حذف زودتر بدهید. رد کردن این گزینه مانع ثبت‌نام نیست.</p>
+<label class="location-consent"><input type="checkbox" id="locationConsent" name="location_consent" value="1"><span>با دریافت یک‌باره موقعیت تقریبی دستگاه هنگام ثبت‌نام و ارسال مختصات گرد‌شده به OpenStreetMap برای نمایش محدوده کلی به مدیران مجاز موافقم.</span></label>
 <p id="locationStatus" class="location-status" role="status" aria-live="polite">این گزینه اختیاری است. پس از فعال‌کردن رضایت، دکمه دریافت موقعیت را بزنید.</p>
 <button type="button" id="getLocationButton" style="background:#176b89;margin:8px 0">دریافت موقعیت و نشانی خیابان</button>
 <input type="hidden" name="gps_lat" id="gpsLat" value="">
@@ -180,11 +180,13 @@ getLocationButton.addEventListener('click',function(){
   navigator.geolocation.getCurrentPosition(async function(pos){
     const lat=pos.coords.latitude;
     const lon=pos.coords.longitude;
-    gpsLat.value=(Math.round(lat*1000)/1000).toFixed(3);
-    gpsLon.value=(Math.round(lon*1000)/1000).toFixed(3);
-    locationStatus.textContent='موقعیت تقریبی دریافت شد (دقت اعلامی گوشی: حدود '+Math.round(pos.coords.accuracy)+' متر)؛ در حال پیدا کردن نام خیابان و محله…';
+    const coarseLat=Math.round(lat*100)/100;
+    const coarseLon=Math.round(lon*100)/100;
+    gpsLat.value=coarseLat.toFixed(2);
+    gpsLon.value=coarseLon.toFixed(2);
+    locationStatus.textContent='محدوده تقریبی دریافت شد (دقت اعلامی گوشی پیش از گردکردن: حدود '+Math.round(pos.coords.accuracy)+' متر)؛ در حال پیدا کردن محدوده کلی…';
     try{
-      const url='https://nominatim.openstreetmap.org/reverse?format=jsonv2&addressdetails=1&zoom=18&lat='+encodeURIComponent(lat)+'&lon='+encodeURIComponent(lon);
+      const url='https://nominatim.openstreetmap.org/reverse?format=jsonv2&addressdetails=1&zoom=10&lat='+encodeURIComponent(coarseLat)+'&lon='+encodeURIComponent(coarseLon);
       const response=await fetch(url,{headers:{'Accept':'application/json'}});
       if(!response.ok) throw new Error('geocoding_failed');
       const data=await response.json();
@@ -192,7 +194,7 @@ getLocationButton.addEventListener('click',function(){
       const parts=[a.road,a.neighbourhood||a.suburb||a.quarter,a.city||a.town||a.village||a.municipality,a.state,a.country].filter(Boolean);
       gpsAddress.value=[...new Set(parts)].join('، ').slice(0,500);
       locationStatus.textContent=gpsAddress.value
-        ? 'نشانی تقریبی خیابان/محله پیدا شد؛ همراه فرم ثبت می‌شود. شماره پلاک و واحد دریافت نمی‌شود.'
+        ? 'محدوده کلی تقریبی پیدا شد؛ این نشانی برای شناسایی خانه یا پلاک دقیق نیست.'
         : 'مختصات دریافت شد، اما نام خیابان/محله از سرویس نشانی پیدا نشد.';
     }catch(error){
       gpsAddress.value='';
