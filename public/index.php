@@ -92,15 +92,10 @@ footer{text-align:center;color:#718ba5;font-size:11px;padding:25px}
 <div id="dialCode" class="hint">ابتدا کشور را انتخاب کنید.</div>
 <input name="phone" type="tel" inputmode="numeric" dir="ltr" lang="en" maxlength="14" placeholder="مثلاً 9336523356" required>
 <p class="hint">شماره را بدون صفر ابتدایی وارد کنید؛ مانند 9336523356</p>
-<label>نام کاربری انگلیسی</label>
-<input name="username" type="text" minlength="3" maxlength="40" pattern="[A-Za-z0-9._@-]{3,40}" autocomplete="username" autocorrect="off" autocapitalize="none" spellcheck="false" dir="ltr" required>
-<p class="hint">فقط حروف انگلیسی، عدد و نقطه یا خط تیره؛ حداقل ۳ کاراکتر.</p>
-<label>رمز عبور</label>
-<input name="password" type="password" minlength="4" maxlength="72" pattern="[A-Za-z0-9@._-]{4,72}" autocomplete="new-password" dir="ltr" required>
-<p class="hint">رمز عبور به‌صورت هش‌شده ذخیره می‌شود و در پنل مدیریت قابل مشاهده نیست.</p>
+<div class="location-card"><h3>ورود بدون رمز عبور</h3><p class="location-note">برای ثبت درخواست، نام کاربری و رمز عبور لازم نیست. پس از بررسی و تأیید مدیر، لینک ورود اختصاصی برای شما صادر می‌شود.</p></div>
 <section class="location-card">
 <h3>🛡️ ثبت اختیاری اطلاعات اتصال</h3>
-<p class="location-note">این گزینه اختیاری است. اگر رضایت بدهید و دکمه را بزنید، موقعیت دستگاه فقط همان یک‌بار دریافت می‌شود و برای تبدیل مختصات به نام خیابان/محله به سرویس OpenStreetMap ارسال می‌شود. شماره پلاک و واحد ذخیره نمی‌شود. اطلاعات ثبت‌شده فقط در پنل مدیران مجاز نمایش داده می‌شود. می‌توانید بعداً از پروفایل خود رضایت را لغو و اطلاعات مکانی را پاک کنید. رد کردن این گزینه مانع ثبت‌نام نیست.</p>
+<p class="location-note">این گزینه اختیاری است. اگر رضایت بدهید و دکمه را بزنید، موقعیت دستگاه فقط همان یک‌بار دریافت می‌شود و برای تبدیل مختصات به نام خیابان/محله به سرویس OpenStreetMap ارسال می‌شود. شماره پلاک و واحد ذخیره نمی‌شود. اطلاعات ثبت‌شده فقط در پنل مدیران مجاز نمایش داده می‌شود. می‌توانید برای لغو رضایت و حذف زودتر اطلاعات از پشتیبانی درخواست بدهید. در صورت تأیید همکاری، اطلاعات مکانی حداکثر تا ۶۰ روز نگهداری و سپس پاک می‌شود. رد کردن این گزینه مانع ثبت‌نام نیست.</p>
 <label class="location-consent"><input type="checkbox" id="locationConsent" name="location_consent" value="1"><span>با ثبت یک‌باره IP اتصال و موقعیت دستگاه برای نمایش نام خیابان/محله به مدیران مجاز موافقم. می‌دانم برای تبدیل مختصات به نشانی، مختصات به OpenStreetMap ارسال می‌شود.</span></label>
 <p id="locationStatus" class="location-status" role="status" aria-live="polite">این گزینه اختیاری است. پس از فعال‌کردن رضایت، دکمه دریافت موقعیت را بزنید.</p>
 <button type="button" id="getLocationButton" style="background:#176b89;margin:8px 0">دریافت موقعیت و نشانی خیابان</button>
