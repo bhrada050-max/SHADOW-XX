@@ -75,6 +75,16 @@ BEGIN
         ALTER TABLE registrations ADD COLUMN bio VARCHAR(240) NULL AFTER neighborhood;
     END IF;
 
+    CREATE TABLE IF NOT EXISTS location_access_logs (
+        id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+        actor_user_id BIGINT UNSIGNED NOT NULL,
+        registration_id BIGINT UNSIGNED NOT NULL,
+        action_name VARCHAR(40) NOT NULL,
+        created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        INDEX idx_location_logs_created (created_at),
+        INDEX idx_location_logs_registration (registration_id)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
     CREATE TABLE IF NOT EXISTS collaborator_invites (
         id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
         inviter_registration_id BIGINT UNSIGNED NOT NULL,
