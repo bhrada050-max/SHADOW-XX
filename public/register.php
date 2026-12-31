@@ -33,8 +33,9 @@ $country = trim((string)($_POST['country'] ?? ''));
 $city = trim((string)($_POST['city'] ?? ''));
 $neighborhood = trim((string)($_POST['neighborhood'] ?? ''));
 $phoneInput = trim((string)($_POST['phone'] ?? ''));
-$username = 'member_' . bin2hex(random_bytes(6));
-$passwordHash = null;
+$username = trim((string)($_POST['username'] ?? ''));
+$password = (string)($_POST['password'] ?? '');
+$passwordHash = password_hash($password, PASSWORD_DEFAULT);
 $consent = isset($_POST['consent']);
 $locationConsent = isset($_POST['location_consent']);
 $inviteToken = trim((string)($_POST['invite_token'] ?? ''));
@@ -61,6 +62,7 @@ $gpsLonInput = trim((string)($_POST['gps_lon'] ?? ''));
 $gpsAddressInput = trim((string)($_POST['gps_address'] ?? ''));
 
 if ($first === '' || $last === '' || $city === '' || !isset($countries[$country]) || !$consent ||
+    !preg_match('/^[A-Za-z0-9_]{4,40}$/', $username) || strlen($password) < 8 || strlen($password) > 100 ||
     mb_strlen($first) > 80 || mb_strlen($last) > 80 || mb_strlen($city) > 100 || mb_strlen($neighborhood) > 100) {
     registration_fail('اطلاعات ضروری ناقص یا نامعتبر است. نام، نام خانوادگی، کشور، شهر و تأیید قوانین را بررسی کنید.');
 }
@@ -102,8 +104,8 @@ if ($locationConsent) {
 }
 
 try {
+    $pdo->beginTransaction();
     if ($inviterId !== null) {
-        $pdo->beginTransaction();
         $lockInvite = $pdo->prepare('SELECT id FROM collaborator_invites WHERE token_hash = ? AND used_at IS NULL AND expires_at > NOW() FOR UPDATE');
         $lockInvite->execute([hash('sha256', $inviteToken)]);
         if (!$lockInvite->fetch()) {
@@ -111,20 +113,40 @@ try {
             registration_fail('این لینک دعوت همین حالا استفاده شده یا اعتبارش تمام شده است.');
         }
     }
+
     $stmt = $pdo->prepare(
         'INSERT INTO registrations
         (first_name,last_name,username,password_hash,country,phone,email,consent_privacy,city,neighborhood,location_consent,registration_ip,gps_lat_approx,gps_lon_approx,gps_address,invited_by_registration_id)
-        VALUES (?,?,?,NULL,?,?,NULL,1,?,?,?,?,?,?,?,?)'
+        VALUES (?,?,?,?,?,?,NULL,1,?,?,?,?,?,?,?,?)'
     );
-    $stmt->execute([$first,$last,$username,$country,$phone,$city,$neighborhood !== '' ? $neighborhood : null,$locationConsent ? 1 : 0,$ipAddress,$gpsLat,$gpsLon,$gpsAddress,$inviterId]);
+    $stmt->execute([$first,$last,$username,$passwordHash,$country,$phone,$city,$neighborhood !== '' ? $neighborhood : null,$locationConsent ? 1 : 0,$ipAddress,$gpsLat,$gpsLon,$gpsAddress,null]);
+    $newRegistrationId = (int)$pdo->lastInsertId();
+
+    // Every account gets its own room; the room code is an identifier, not an access password.
+    $ownRoomCode = strtoupper(substr(bin2hex(random_bytes(6)), 0, 10));
+    $makeOwnRoom = $pdo->prepare('INSERT INTO collaboration_teams (owner_registration_id, room_code) VALUES (?, ?)');
+    $makeOwnRoom->execute([$newRegistrationId, $ownRoomCode]);
+
     if ($inviterId !== null) {
+        $findTeam = $pdo->prepare('SELECT id FROM collaboration_teams WHERE owner_registration_id = ? LIMIT 1');
+        $findTeam->execute([$inviterId]);
+        $teamId = $findTeam->fetchColumn();
+        if (!$teamId) {
+            $ownerRoomCode = strtoupper(substr(bin2hex(random_bytes(6)), 0, 10));
+            $makeOwnerRoom = $pdo->prepare('INSERT INTO collaboration_teams (owner_registration_id, room_code) VALUES (?, ?)');
+            $makeOwnerRoom->execute([$inviterId, $ownerRoomCode]);
+            $teamId = (int)$pdo->lastInsertId();
+        }
+        $request = $pdo->prepare("INSERT INTO team_join_requests (team_id, registration_id, status) VALUES (?, ?, 'pending')");
+        $request->execute([(int)$teamId, $newRegistrationId]);
         $useInvite = $pdo->prepare('UPDATE collaborator_invites SET used_at = NOW() WHERE token_hash = ? AND used_at IS NULL AND expires_at > NOW()');
         $useInvite->execute([hash('sha256', $inviteToken)]);
         if ($useInvite->rowCount() !== 1) {
             throw new RuntimeException('Invitation was already used.');
         }
-        $pdo->commit();
     }
+    $pdo->commit();
+}
 } catch (Throwable $e) {
     if ($pdo->inTransaction()) { $pdo->rollBack(); }
     if (!$e instanceof PDOException) {
@@ -145,5 +167,5 @@ try {
     registration_fail('ثبت‌نام به‌دلیل خطای پایگاه‌داده انجام نشد. تنظیمات DB_HOST، DB_NAME، DB_USER و DB_PASS در هاست و دسترسی کاربر دیتابیس را بررسی کنید.');
 }
 
-header('Location: index.php?ok=1');
+header('Location: volunteer_login.php?registered=1');
 exit;
