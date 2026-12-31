@@ -6,182 +6,159 @@ if (empty($_SESSION['volunteer_id'])) {
     header('Location: volunteer_login.php');
     exit;
 }
-$myId = (int) $_SESSION['volunteer_id'];
-$stmt = $pdo->prepare('SELECT id, first_name, last_name, username, country, city, neighborhood, bio, location_consent, created_at, invited_by_registration_id FROM registrations WHERE id = ? LIMIT 1');
-$stmt->execute([$myId]);
-$volunteer = $stmt->fetch();
-if (!$volunteer) {
+$myId = (int)$_SESSION['volunteer_id'];
+$accountStmt = $pdo->prepare('SELECT id, first_name, last_name, username, country, city, bio FROM registrations WHERE id = ? LIMIT 1');
+$accountStmt->execute([$myId]);
+$account = $accountStmt->fetch();
+if (!$account) {
     unset($_SESSION['volunteer_id'], $_SESSION['volunteer_username']);
     header('Location: volunteer_login.php');
     exit;
 }
 
-if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'revoke_location') {
-    verify_csrf();
-    $clearLocation = $pdo->prepare('UPDATE registrations SET location_consent = 0, registration_ip = NULL, gps_lat_approx = NULL, gps_lon_approx = NULL, gps_address = NULL WHERE id = ?');
-    $clearLocation->execute([$myId]);
-    $_SESSION['profile_message'] = 'رضایت لغو شد و اطلاعات مکانی ذخیره‌شده پاک شد.';
-    header('Location: volunteer_dashboard.php');
-    exit;
+$teamStmt = $pdo->prepare('SELECT id, room_code FROM collaboration_teams WHERE owner_registration_id = ? LIMIT 1');
+$teamStmt->execute([$myId]);
+$team = $teamStmt->fetch();
+if (!$team) {
+    $code = strtoupper(substr(bin2hex(random_bytes(6)), 0, 10));
+    $make = $pdo->prepare('INSERT INTO collaboration_teams (owner_registration_id, room_code) VALUES (?, ?)');
+    $make->execute([$myId, $code]);
+    $team = ['id' => (int)$pdo->lastInsertId(), 'room_code' => $code];
 }
-
-if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'update_profile') {
-    verify_csrf();
-    $bio = trim((string) ($_POST['bio'] ?? ''));
-    if (mb_strlen($bio, 'UTF-8') > 240) {
-        $_SESSION['profile_message'] = 'معرفی کوتاه نباید بیشتر از ۲۴۰ نویسه باشد.';
-    } else {
-        $saveProfile = $pdo->prepare('UPDATE registrations SET bio = ? WHERE id = ?');
-        $saveProfile->execute([$bio !== '' ? $bio : null, $myId]);
-        $_SESSION['profile_message'] = 'پروفایل با موفقیت به‌روزرسانی شد.';
-    }
-    header('Location: volunteer_dashboard.php');
-    exit;
-}
-
-$message = (string) ($_SESSION['profile_message'] ?? '');
-unset($_SESSION['profile_message']);
+$teamId = (int)$team['id'];
+$notice = (string)($_SESSION['room_notice'] ?? '');
+unset($_SESSION['room_notice']);
 $inviteUrl = '';
-if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'create_invite') {
-    verify_csrf();
-    $token = bin2hex(random_bytes(24));
-    $save = $pdo->prepare('INSERT INTO collaborator_invites (inviter_registration_id, token_hash, expires_at) VALUES (?, ?, DATE_ADD(NOW(), INTERVAL 7 DAY))');
-    $save->execute([$myId, hash('sha256', $token)]);
-    $inviteUrl = 'https://shadow-xx.ethiodeploy.app/?invite=' . $token;
-    $message = 'لینک اختصاصی ساخته شد؛ یک‌بارمصرف است و تا ۷ روز اعتبار دارد.';
-}
 
-$membersStmt = $pdo->query('SELECT id, first_name, last_name, username, invited_by_registration_id FROM registrations WHERE invited_by_registration_id IS NOT NULL ORDER BY created_at ASC');
-$allMembers = $membersStmt->fetchAll();
-$pendingStmt = $pdo->prepare('SELECT id, created_at, expires_at FROM collaborator_invites WHERE inviter_registration_id = ? AND used_at IS NULL AND expires_at > NOW() ORDER BY created_at DESC');
-$pendingStmt->execute([$myId]);
-$pendingInvites = $pendingStmt->fetchAll();
-$children = [];
-foreach ($allMembers as $member) {
-    $children[(int) $member['invited_by_registration_id']][] = $member;
-}
-function render_team_cards(int $parentId, array $children): void {
-    if (empty($children[$parentId])) return;
-    echo '<div class="team-children">';
-    foreach ($children[$parentId] as $member) {
-        echo '<article class="member-card"><div class="member-avatar">' . e(mb_substr($member['first_name'], 0, 1, 'UTF-8')) . '</div><div><strong>' . e($member['first_name'] . ' ' . $member['last_name']) . '</strong><div class="muted">@' . e($member['username']) . '</div><span class="active">عضو ثبت‌نام‌کرده از طریق دعوت</span></div></article>';
-        render_team_cards((int) $member['id'], $children);
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    verify_csrf();
+    $action = (string)($_POST['action'] ?? '');
+    try {
+        if ($action === 'create_invite') {
+            $token = bin2hex(random_bytes(24));
+            $save = $pdo->prepare('INSERT INTO collaborator_invites (inviter_registration_id, token_hash, expires_at) VALUES (?, ?, DATE_ADD(NOW(), INTERVAL 7 DAY))');
+            $save->execute([$myId, hash('sha256', $token)]);
+            $_SESSION['room_invite_url'] = 'https://shadow-xx.ethiodeploy.app/?invite=' . $token;
+            $_SESSION['room_notice'] = 'لینک دعوت ساخته شد و ۷ روز اعتبار دارد.';
+        } elseif ($action === 'join_room') {
+            $code = strtoupper(trim((string)($_POST['room_code'] ?? '')));
+            if (!preg_match('/^[A-F0-9]{10}$/', $code)) {
+                throw new RuntimeException('شناسه میز باید ۱۰ نویسه انگلیسی و عددی باشد.');
+            }
+            $find = $pdo->prepare('SELECT id, owner_registration_id FROM collaboration_teams WHERE room_code = ? LIMIT 1');
+            $find->execute([$code]);
+            $target = $find->fetch();
+            if (!$target) throw new RuntimeException('میزی با این شناسه پیدا نشد.');
+            if ((int)$target['owner_registration_id'] === $myId) throw new RuntimeException('این میز متعلق به حساب خودت است.');
+            $existing = $pdo->prepare('SELECT id, status, expires_at FROM team_memberships WHERE team_id = ? AND registration_id = ? LIMIT 1');
+            $existing->execute([(int)$target['id'], $myId]);
+            $membership = $existing->fetch();
+            if ($membership && $membership['status'] === 'active' && strtotime($membership['expires_at']) > time()) {
+                throw new RuntimeException('عضویت تو در این میز هنوز فعال است.');
+            }
+            $req = $pdo->prepare('SELECT id, status FROM team_join_requests WHERE team_id = ? AND registration_id = ? LIMIT 1');
+            $req->execute([(int)$target['id'], $myId]);
+            $oldRequest = $req->fetch();
+            if ($oldRequest && $oldRequest['status'] === 'pending') {
+                throw new RuntimeException('درخواست قبلی هنوز در انتظار بررسی صاحب میز است.');
+            }
+            if ($oldRequest) {
+                $reset = $pdo->prepare("UPDATE team_join_requests SET status='pending', created_at=NOW(), decided_at=NULL WHERE id=?");
+                $reset->execute([(int)$oldRequest['id']]);
+            } else {
+                $add = $pdo->prepare("INSERT INTO team_join_requests (team_id, registration_id, status) VALUES (?, ?, 'pending')");
+                $add->execute([(int)$target['id'], $myId]);
+            }
+            $_SESSION['room_notice'] = 'درخواست عضویت برای صاحب میز فرستاده شد. پس از تأیید، عضویت ۶۰روزه فعال می‌شود.';
+        } elseif ($action === 'decide_request') {
+            $requestId = filter_var($_POST['request_id'] ?? null, FILTER_VALIDATE_INT);
+            $decision = (string)($_POST['decision'] ?? '');
+            if (!$requestId || !in_array($decision, ['approve','reject'], true)) throw new RuntimeException('درخواست معتبر نیست.');
+            $pdo->beginTransaction();
+            $lock = $pdo->prepare('SELECT id, team_id, registration_id, status FROM team_join_requests WHERE id = ? FOR UPDATE');
+            $lock->execute([$requestId]);
+            $request = $lock->fetch();
+            if (!$request || (int)$request['team_id'] !== $teamId || $request['status'] !== 'pending') {
+                $pdo->rollBack();
+                throw new RuntimeException('این درخواست وجود ندارد یا قبلاً بررسی شده است.');
+            }
+            if ($decision === 'approve') {
+                $approve = $pdo->prepare("UPDATE team_join_requests SET status='approved', decided_at=NOW() WHERE id=?");
+                $approve->execute([$requestId]);
+                $member = $pdo->prepare("INSERT INTO team_memberships (team_id, registration_id, status, joined_at, expires_at) VALUES (?, ?, 'active', NOW(), DATE_ADD(NOW(), INTERVAL 60 DAY)) ON DUPLICATE KEY UPDATE status='active', joined_at=NOW(), expires_at=DATE_ADD(NOW(), INTERVAL 60 DAY), left_at=NULL");
+                $member->execute([$teamId, (int)$request['registration_id']]);
+            } else {
+                $reject = $pdo->prepare("UPDATE team_join_requests SET status='rejected', decided_at=NOW() WHERE id=?");
+                $reject->execute([$requestId]);
+            }
+            $pdo->commit();
+            $_SESSION['room_notice'] = $decision === 'approve' ? 'درخواست تأیید شد؛ عضویت ۶۰روزه فعال شد.' : 'درخواست رد شد.';
+        } elseif ($action === 'leave_room') {
+            $membershipId = filter_var($_POST['membership_id'] ?? null, FILTER_VALIDATE_INT);
+            if (!$membershipId) throw new RuntimeException('عضویت معتبر نیست.');
+            $leave = $pdo->prepare("UPDATE team_memberships SET status='left', left_at=NOW() WHERE id=? AND registration_id=? AND status='active'");
+            $leave->execute([$membershipId, $myId]);
+            $_SESSION['room_notice'] = $leave->rowCount() ? 'از میز خارج شدی.' : 'عضویت فعال پیدا نشد.';
+        } elseif ($action === 'set_password') {
+            $newPassword = (string)($_POST['new_password'] ?? '');
+            if (strlen($newPassword) < 8 || strlen($newPassword) > 100) throw new RuntimeException('رمز باید حداقل ۸ نویسه باشد.');
+            $savePassword = $pdo->prepare('UPDATE registrations SET password_hash=? WHERE id=?');
+            $savePassword->execute([password_hash($newPassword, PASSWORD_DEFAULT), $myId]);
+            $_SESSION['room_notice'] = 'رمز عبور حساب ذخیره شد.';
+        }
+    } catch (Throwable $e) {
+        if ($pdo->inTransaction()) $pdo->rollBack();
+        $_SESSION['room_notice'] = $e instanceof RuntimeException ? $e->getMessage() : 'عملیات انجام نشد؛ لطفاً دوباره تلاش کن.';
+        if (!$e instanceof RuntimeException) error_log('SHADOW-X room action: ' . $e->getMessage());
     }
-    echo '</div>';
+    header('Location: volunteer_dashboard.php');
+    exit;
 }
-$initial = mb_substr($volunteer['first_name'], 0, 1, 'UTF-8');
+$inviteUrl = (string)($_SESSION['room_invite_url'] ?? '');
+unset($_SESSION['room_invite_url']);
+
+$expire = $pdo->prepare("UPDATE team_memberships SET status='expired' WHERE team_id=? AND status='active' AND expires_at<=NOW()");
+$expire->execute([$teamId]);
+$requestsStmt = $pdo->prepare("SELECT q.id, q.created_at, r.first_name, r.last_name, r.username FROM team_join_requests q JOIN registrations r ON r.id=q.registration_id WHERE q.team_id=? AND q.status='pending' ORDER BY q.created_at ASC");
+$requestsStmt->execute([$teamId]);
+$requests = $requestsStmt->fetchAll();
+$membersStmt = $pdo->prepare("SELECT m.id AS membership_id, m.expires_at, r.first_name, r.last_name, r.username FROM team_memberships m JOIN registrations r ON r.id=m.registration_id WHERE m.team_id=? AND m.status='active' AND m.expires_at>NOW() ORDER BY m.joined_at ASC");
+$membersStmt->execute([$teamId]);
+$members = $membersStmt->fetchAll();
+$myRoomsStmt = $pdo->prepare("SELECT m.id AS membership_id, m.expires_at, t.room_code, r.first_name, r.last_name FROM team_memberships m JOIN collaboration_teams t ON t.id=m.team_id JOIN registrations r ON r.id=t.owner_registration_id WHERE m.registration_id=? AND m.status='active' AND m.expires_at>NOW() ORDER BY m.joined_at DESC");
+$myRoomsStmt->execute([$myId]);
+$myRooms = $myRoomsStmt->fetchAll();
+$initial = mb_substr($account['first_name'], 0, 1, 'UTF-8');
 ?>
 <!doctype html>
 <html lang="fa" dir="rtl">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>پروفایل من | SHADOW-X</title>
-<link rel="stylesheet" href="assets/style.css">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>میز همکاری من | SHADOW-X</title><link rel="stylesheet" href="assets/style.css">
 <style>
-body{background:radial-gradient(ellipse at 10% 5%,#32106b 0,transparent 35%),#070714;color:#f5efff}
-.wrap{width:min(980px,94%);max-width:980px}
-.team-head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
-.nav-links{display:flex;gap:10px;flex-wrap:wrap}
-.nav-links a{color:#d8c6ff;text-decoration:none;padding:8px 12px;border:1px solid #49346a;border-radius:12px}
-.invite-btn{display:inline-flex;align-items:center;justify-content:center;width:auto;min-width:170px;background:linear-gradient(120deg,#7b20e8,#3910a0);padding:12px 18px;border-radius:14px;color:white;border:1px solid #a66aff}
-.profile-card,.member-card{background:linear-gradient(145deg,#191333,#0b1021);border:1px solid #6337a6;border-radius:18px;padding:18px;box-shadow:0 0 24px #7026d522;min-width:0}
-.profile-row{display:flex;gap:18px;align-items:center;flex-wrap:wrap}
-.avatar{width:104px;height:104px;flex:0 0 104px;border-radius:50%;display:grid;place-items:center;font-size:38px;font-weight:bold;background:linear-gradient(135deg,#6823bf,#10152b);border:2px solid #a66aff;box-shadow:0 0 0 7px #8c4de522,0 0 30px #8c4de544}
-.muted{color:#b6a8d1;font-size:13px;margin:6px 0}
-.team-children{margin:14px 0 0;padding-right:16px;border-right:2px solid #6b3db5;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:12px}
-.member-card{display:flex;gap:12px;align-items:center}
-.member-avatar{width:50px;height:50px;flex:0 0 50px;border-radius:50%;display:grid;place-items:center;background:#29184c;border:1px solid #8a51d4;font-size:21px}
-.active{display:inline-block;color:#83ffc0;font-size:11px;margin-top:5px}
-.empty{color:#b9aaca;border:1px dashed #634b82;border-radius:14px;padding:18px;text-align:center}
-.invite-output{direction:ltr;word-break:break-all;background:#090b18;padding:12px;border-radius:10px;color:#cbb3ff;user-select:all}
-.profile-form textarea{min-height:100px;resize:vertical}
-.profile-form button{max-width:220px}
-.action-row{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
-.action-row form{margin:0}
-.action-row button{margin-top:0}
-@media(max-width:600px){.wrap{width:calc(100% - 20px);margin:10px auto}.panel{padding:14px}.profile-row{align-items:flex-start}.avatar{width:82px;height:82px;flex-basis:82px;font-size:30px}.invite-btn{width:100%}.action-row,.action-row form{width:100%}.action-row button{width:100%}}
-</style>
-</head>
-<body>
-<main class="wrap">
-<header class="top team-head">
-  <div class="logo">SHADOW-X / PROFILE</div>
-  <nav class="nav-links"><a href="index.php">صفحه اصلی</a><a href="reports.php">گزارش‌ها</a><a href="volunteer_logout.php">خروج</a></nav>
-</header>
-
+body{background:radial-gradient(ellipse at 12% 8%,#32106b 0,transparent 35%),#070714;color:#f5efff}
+.wrap{width:min(980px,94%);max-width:980px}.room-card{background:linear-gradient(145deg,#191333,#0b1021);border:1px solid #6337a6;border-radius:18px;padding:18px;margin:12px 0}
+.room-code{font-size:25px;letter-spacing:3px;text-align:center;direction:ltr;background:#090b18;padding:16px;border-radius:12px;color:#cbb3ff;user-select:all}
+.muted{color:#b6a8d1;font-size:13px;line-height:1.9}.member{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;border:1px solid #48366a;border-radius:12px;padding:12px;margin:8px 0}
+.member form{margin:0}.member button{width:auto;margin:0}.actions{display:flex;gap:8px;flex-wrap:wrap}.actions form{margin:0}.actions button{width:auto}
+</style></head>
+<body><main class="wrap">
+<header class="top"><div class="logo">SHADOW-X / MY ROOM</div><a class="small-link" href="volunteer_logout.php">خروج از حساب</a></header>
 <section class="panel">
-  <div class="team-head">
-    <div><span class="tag">حساب همکار</span><h1>پروفایل من</h1></div>
-    <form method="post">
-      <input type="hidden" name="csrf" value="<?= e(csrf_token()) ?>">
-      <input type="hidden" name="action" value="create_invite">
-      <button class="invite-btn" type="submit">＋ افزودن همکار</button>
-    </form>
-  </div>
-
-  <?php if ($message !== ''): ?><p class="success" role="status"><?= e($message) ?></p><?php endif; ?>
-  <?php if ($inviteUrl !== ''): ?>
-    <div class="profile-card">
-      <strong>لینک اختصاصی دعوت شما</strong>
-      <p class="muted">این لینک را فقط برای فردی بفرست که خودش مایل به ثبت‌نام و همکاری است. لینک یک‌بارمصرف و ۷ روزه است.</p>
-      <div class="invite-output" id="inviteUrl"><?= e($inviteUrl) ?></div>
-      <button type="button" onclick="copyInvite()">کپی لینک اختصاصی</button>
-      <p id="copyStatus" class="muted" role="status" aria-live="polite"></p>
-    </div>
-  <?php endif; ?>
-
-  <article class="profile-card">
-    <div class="profile-row">
-      <div class="avatar" aria-hidden="true"><?= e($initial) ?></div>
-      <div>
-        <h2><?= e($volunteer['first_name'] . ' ' . $volunteer['last_name']) ?></h2>
-        <div class="muted" dir="ltr">@<?= e($volunteer['username']) ?></div>
-        <div class="muted"><?= e($volunteer['city'] ?? '') ?> · <?= e($volunteer['country']) ?></div>
-        <div class="muted">عضویت از <?= e(date('Y/m/d', strtotime($volunteer['created_at']))) ?></div>
-      </div>
-    </div>
-    <?php if (!empty($volunteer['bio'])): ?><p><?= nl2br(e($volunteer['bio'])) ?></p><?php else: ?><p class="muted">هنوز معرفی کوتاهی برای پروفایل ننوشته‌اید.</p><?php endif; ?>
-  </article>
-
-  <article class="profile-card profile-form">
-    <h2>ویرایش معرفی پروفایل</h2>
-    <form method="post">
-      <input type="hidden" name="csrf" value="<?= e(csrf_token()) ?>">
-      <input type="hidden" name="action" value="update_profile">
-      <label for="bio">بیوگرافی کوتاه (حداکثر ۲۴۰ نویسه)</label>
-      <textarea id="bio" name="bio" maxlength="240" placeholder="چند جمله کوتاه درباره فعالیت و هدف همکاری‌ات بنویس…"><?= e((string) ($volunteer['bio'] ?? '')) ?></textarea>
-      <button type="submit">ذخیره تغییرات پروفایل</button>
-    </form>
-  </article>
-
-  <h2>همکاران دعوت‌شده من</h2>
-  <?php if (empty($children[$myId])): ?>
-    <div class="empty">هنوز همکار دعوت‌شده‌ای ثبت نشده است. با دکمه «افزودن همکار» لینک اختصاصی بساز.</div>
-  <?php else: render_team_cards($myId, $children); endif; ?>
-
-  <?php if (!empty($pendingInvites)): ?>
-    <h3>دعوت‌های در انتظار</h3>
-    <div class="team-children">
-      <?php foreach ($pendingInvites as $pending): ?>
-        <article class="member-card"><div class="member-avatar">＋</div><div><strong>لینک دعوت فعال</strong><div class="muted">در انتظار ثبت‌نام داوطلبانه</div><span class="active">اعتبار تا <?= e(date('Y/m/d', strtotime($pending['expires_at']))) ?></span></div></article>
-      <?php endforeach; ?>
-    </div>
-  <?php endif; ?>
-  <p class="muted">فقط حساب‌هایی نمایش داده می‌شوند که از لینک دعوت شما ثبت‌نام کرده‌اند و رضایت پیوستن را تأیید کرده‌اند.</p>
-</section>
-</main>
+<h1>میز همکاری من</h1><p>سلام <?= e($account['first_name']) ?>؛ این میز متعلق به حساب توست و فقط خودت درخواست‌های عضویت آن را تأیید یا رد می‌کنی.</p>
+<?php if ($notice !== ''): ?><p class="success" role="status"><?= e($notice) ?></p><?php endif; ?>
+<div class="room-card"><strong>شناسه میز من</strong><p class="muted">برای ارسال درخواست عضویت می‌توانی این شناسه را به دیگران بدهی. شناسه به‌تنهایی اجازه ورود نمی‌دهد.</p><div class="room-code" id="roomCode"><?= e($team['room_code']) ?></div><button type="button" onclick="copyText('roomCode','roomCopy')">کپی شناسه میز</button><p class="muted" id="roomCopy" role="status"></p></div>
+<div class="room-card"><h2>دعوت مستقیم</h2><p class="muted">لینک را برای فردی بفرست که خودش مایل به ثبت‌نام و درخواست عضویت است. پس از ثبت‌نام، درخواست برای تو می‌آید و فقط تو می‌توانی تأییدش کنی.</p><form method="post"><input type="hidden" name="csrf" value="<?= e(csrf_token()) ?>"><input type="hidden" name="action" value="create_invite"><button type="submit">ساخت لینک دعوت مستقیم</button></form>
+<?php if ($inviteUrl !== ''): ?><div class="room-code" style="font-size:14px;letter-spacing:0" id="inviteLink"><?= e($inviteUrl) ?></div><button type="button" onclick="copyText('inviteLink','inviteCopy')">کپی لینک دعوت</button><p class="muted" id="inviteCopy"></p><?php endif; ?></div>
+<div class="room-card"><h2>ورود به میز دیگر</h2><p class="muted">شناسه میز را وارد کن تا درخواستت برای صاحب همان میز ارسال شود.</p><form method="post"><input type="hidden" name="csrf" value="<?= e(csrf_token()) ?>"><input type="hidden" name="action" value="join_room"><label>شناسه میز</label><input name="room_code" minlength="10" maxlength="10" pattern="[A-Fa-f0-9]{10}" required><button type="submit">درخواست عضویت</button></form></div>
+<div class="room-card"><h2>درخواست‌های عضویت میز من</h2>
+<?php if (!$requests): ?><p class="muted">درخواستی در انتظار نیست.</p><?php else: foreach ($requests as $req): ?><div class="member"><div><strong><?= e($req['first_name'].' '.$req['last_name']) ?></strong><div class="muted">@<?= e($req['username']) ?> · <?= e($req['created_at']) ?></div></div><div class="actions"><?php foreach (['approve'=>'تأیید','reject'=>'رد'] as $decision=>$label): ?><form method="post"><input type="hidden" name="csrf" value="<?= e(csrf_token()) ?>"><input type="hidden" name="action" value="decide_request"><input type="hidden" name="request_id" value="<?= (int)$req['id'] ?>"><input type="hidden" name="decision" value="<?= e($decision) ?>"><button type="submit"><?= e($label) ?></button></form><?php endforeach; ?></div></div><?php endforeach; endif; ?></div>
+<div class="room-card"><h2>اعضای میز من</h2>
+<?php if (!$members): ?><p class="muted">هنوز عضوی تأیید نشده است.</p><?php else: foreach ($members as $member): ?><div class="member"><div><strong><?= e($member['first_name'].' '.$member['last_name']) ?></strong><div class="muted">@<?= e($member['username']) ?> · اعتبار تا <?= e(date('Y/m/d',strtotime($member['expires_at']))) ?></div></div></div><?php endforeach; endif; ?></div>
+<div class="room-card"><h2>میزهایی که عضو آن‌ها هستم</h2>
+<?php if (!$myRooms): ?><p class="muted">عضو میز دیگری نیستی.</p><?php else: foreach ($myRooms as $room): ?><div class="member"><div><strong>میز <?= e($room['room_code']) ?></strong><div class="muted">صاحب میز: <?= e($room['first_name'].' '.$room['last_name']) ?> · اعتبار تا <?= e(date('Y/m/d',strtotime($room['expires_at']))) ?></div></div><form method="post" onsubmit="return confirm('از این میز خارج می‌شوی. ادامه می‌دهی؟')"><input type="hidden" name="csrf" value="<?= e(csrf_token()) ?>"><input type="hidden" name="action" value="leave_room"><input type="hidden" name="membership_id" value="<?= (int)$room['membership_id'] ?>"><button type="submit">خروج از میز</button></form></div><?php endforeach; endif; ?></div>
+<div class="room-card"><h2>تنظیم رمز عبور</h2><p class="muted">اگر با لینک یک‌بارمصرف وارد حساب قدیمی شده‌ای، اینجا برای ورودهای بعدی رمز تعیین کن.</p><form method="post"><input type="hidden" name="csrf" value="<?= e(csrf_token()) ?>"><input type="hidden" name="action" value="set_password"><label>رمز جدید</label><input type="password" name="new_password" minlength="8" maxlength="100" required><button type="submit">ذخیره رمز</button></form></div>
+</section></main>
 <script>
-async function copyInvite(){
-  const value=document.getElementById('inviteUrl')?.textContent?.trim()||'';
-  const status=document.getElementById('copyStatus');
-  try{
-    await navigator.clipboard.writeText(value);
-    status.textContent='لینک کپی شد.';
-  }catch(e){
-    status.textContent='کپی خودکار ممکن نیست؛ لینک را لمس طولانی کن و کپی را انتخاب کن.';
-  }
-}
-</script>
-</body>
-</html>
+async function copyText(id,statusId){const value=document.getElementById(id)?.textContent?.trim()||'';const status=document.getElementById(statusId);try{await navigator.clipboard.writeText(value);status.textContent='کپی شد.';}catch(e){status.textContent='کپی خودکار ممکن نیست؛ متن را لمس طولانی کن و کپی را بزن.';}}
+</script></body></html>
