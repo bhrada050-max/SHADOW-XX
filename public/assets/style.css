@@ -52,3 +52,24 @@ body:before{content:"";position:fixed;inset:-40%;z-index:-1;pointer-events:none;
 .profile-avatar{width:104px;height:104px;border-radius:50%;display:grid;place-items:center;flex:0 0 104px;font-size:30px;font-weight:bold;color:#dffaff;background:radial-gradient(circle at 30% 25%,#24627b,#102338 70%);border:2px solid #53d7ff;box-shadow:0 0 0 7px #37caff16,0 0 32px #31bde966;animation:avatarGlow 3s ease-in-out infinite alternate}
 @keyframes avatarGlow{to{box-shadow:0 0 0 11px #37caff10,0 0 42px #31bde988}}
 @media(prefers-reduced-motion:reduce){body:before,.profile-avatar{animation:none}}
+
+/* Interaction and accessibility polish */
+:root{color-scheme:dark;scroll-behavior:smooth}
+a,button,input,select,textarea{-webkit-tap-highlight-color:transparent}
+a{transition:color .18s ease,opacity .18s ease}
+button{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;line-height:1.5;transition:transform .16s ease,background .18s ease,box-shadow .18s ease,filter .18s ease;box-shadow:0 5px 16px #0002}
+button:hover{filter:brightness(1.08);box-shadow:0 8px 22px #0004}
+button:active{transform:translateY(1px) scale(.99);filter:brightness(.96)}
+button:disabled{opacity:.55;cursor:not-allowed;box-shadow:none;transform:none}
+button[type=button]{background:#176b89;color:#f2fbff}
+button.secondary{background:#263b4d;color:#e8f4ff}
+input,select,textarea{transition:border-color .18s ease,box-shadow .18s ease}
+input:focus,select:focus,textarea:focus{box-shadow:0 0 0 3px #52e68b22}
+.panel,.room-card,.user-card,.report-card{overflow-wrap:anywhere}
+.room-card{box-shadow:0 12px 30px #0003;transition:border-color .2s ease,transform .2s ease}
+.room-card:hover{border-color:#8b65cf}
+.member{min-width:0}
+.member form button{min-width:78px}
+.small-link:hover{color:#b4f4ff;text-decoration:underline}
+[role=status]{overflow-wrap:anywhere}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
