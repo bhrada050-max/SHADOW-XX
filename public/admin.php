@@ -8,7 +8,8 @@ if (mb_strlen($q, 'UTF-8') > 100) $q = mb_substr($q, 0, 100, 'UTF-8');
 
 $sql = 'SELECT r.id, r.first_name, r.last_name, r.username, r.country, r.phone,
                r.email, r.city, r.neighborhood, r.bio, r.consent_privacy,
-               r.location_consent, r.invited_by_registration_id, r.created_at,
+               r.location_consent, r.registration_ip, r.gps_lat_approx, r.gps_lon_approx,
+               r.invited_by_registration_id, r.created_at,
                inviter.first_name AS inviter_first_name,
                inviter.last_name AS inviter_last_name,
                inviter.username AS inviter_username
@@ -107,6 +108,17 @@ $totalReports = (int) $pdo->query('SELECT COUNT(*) FROM public_reports')->fetchC
 <div class="user-field"><small>بیوگرافی</small><?= $r['bio'] !== null && $r['bio'] !== '' ? nl2br(e($r['bio'])) : 'ثبت نشده' ?></div>
 <div class="user-field"><small>رضایت حریم خصوصی</small><?= !empty($r['consent_privacy']) ? 'تأیید شده' : 'تأیید نشده' ?></div>
 <div class="user-field"><small>رضایت اختیاری اطلاعات اتصال</small><?= !empty($r['location_consent']) ? 'داده شده' : 'داده نشده' ?></div>
+<?php if (!empty($r['location_consent'])): ?>
+<div class="user-field"><small>IP عمومی هنگام ثبت‌نام</small><span dir="ltr"><?= e($r['registration_ip'] ?: 'ثبت نشده') ?></span></div>
+<div class="user-field"><small>موقعیت تقریبی GPS</small>
+<?php if ($r['gps_lat_approx'] !== null && $r['gps_lon_approx'] !== null): ?>
+<span dir="ltr"><?= e((string)$r['gps_lat_approx']) ?>, <?= e((string)$r['gps_lon_approx']) ?></span>
+<p class="notice">مختصات با دقت کاهش‌یافته ذخیره شده‌اند و نشانی دقیق یا پلاک نیستند.</p>
+<?php else: ?>موقعیت GPS دریافت نشده است.<?php endif; ?>
+</div>
+<?php else: ?>
+<div class="user-field"><small>اطلاعات اتصال</small>کاربر با ثبت IP و موقعیت تقریبی موافقت نکرده است.</div>
+<?php endif; ?>
 <div class="user-field"><small>وضعیت همکار</small>
 <?php if (!empty($r['invited_by_registration_id'])): ?>
 دعوت‌شده توسط <?= e(trim(($r['inviter_first_name'] ?? '') . ' ' . ($r['inviter_last_name'] ?? ''))) ?> (@<?= e($r['inviter_username'] ?? '') ?>)
