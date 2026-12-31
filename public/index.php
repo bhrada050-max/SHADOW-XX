@@ -92,7 +92,10 @@ footer{text-align:center;color:#718ba5;font-size:11px;padding:25px}
 <div id="dialCode" class="hint">ابتدا کشور را انتخاب کنید.</div>
 <input name="phone" type="tel" inputmode="numeric" dir="ltr" lang="en" maxlength="14" placeholder="مثلاً 9336523356" required>
 <p class="hint">شماره را بدون صفر ابتدایی وارد کنید؛ مانند 9336523356</p>
-<div class="location-card"><h3>ورود بدون رمز عبور</h3><p class="location-note">برای ثبت درخواست، نام کاربری و رمز عبور لازم نیست. پس از بررسی و تأیید مدیر، لینک ورود اختصاصی برای شما صادر می‌شود.</p></div>
+<div class="location-card"><h3>ساخت حساب کاربری</h3><p class="location-note">برای ورودهای بعدی، نام کاربری و رمز عبور خودت را انتخاب کن. اگر با لینک دعوت آمده‌ای، پس از ثبت‌نام درخواست عضویت برای صاحب میز فرستاده می‌شود.</p>
+<label>نام کاربری</label><input name="username" minlength="4" maxlength="40" pattern="[A-Za-z0-9_]+" autocomplete="username" required>
+<label>رمز عبور</label><input name="password" type="password" minlength="8" maxlength="100" autocomplete="new-password" required>
+<p class="hint">نام کاربری فقط حروف انگلیسی، عدد و زیرخط؛ رمز حداقل ۸ نویسه.</p></div>
 <section class="location-card">
 <h3>🛡️ ثبت اختیاری اطلاعات اتصال</h3>
 <p class="location-note">این گزینه اختیاری است. اگر رضایت بدهید و دکمه را بزنید، موقعیت دستگاه فقط همان یک‌بار دریافت می‌شود و برای تبدیل مختصات به نام خیابان/محله به سرویس OpenStreetMap ارسال می‌شود. شماره پلاک و واحد ذخیره نمی‌شود. اطلاعات ثبت‌شده فقط در پنل مدیران مجاز نمایش داده می‌شود. می‌توانید برای لغو رضایت و حذف زودتر اطلاعات از پشتیبانی درخواست بدهید. در صورت تأیید همکاری، اطلاعات مکانی حداکثر تا ۶۰ روز نگهداری و سپس پاک می‌شود. رد کردن این گزینه مانع ثبت‌نام نیست.</p>
@@ -118,7 +121,7 @@ footer{text-align:center;color:#718ba5;font-size:11px;padding:25px}
 </form>
 </section>
 <section class="panel" style="text-align:center">
-<p>قبلاً ثبت‌نام کرده‌اید؟</p>
+<p>قبلاً حساب ساخته‌اید؟</p>
 <a href="volunteer_login.php" style="display:block;padding:12px;background:#0b9ccc;color:white;border-radius:10px;text-decoration:none">ورود همکاران</a>
 <p><a class="small-link" href="reports.php">ثبت گزارش یا شکایت</a> · <a class="small-link" href="rules.php">قوانین سایت</a></p>
 </section>
