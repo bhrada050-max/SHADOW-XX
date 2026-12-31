@@ -27,6 +27,7 @@ CREATE TABLE IF NOT EXISTS registrations (
   registration_ip VARCHAR(45) NULL,
   gps_lat_approx DECIMAL(5,2) NULL,
   gps_lon_approx DECIMAL(5,2) NULL,
+  gps_address VARCHAR(500) NULL,
   invited_by_registration_id BIGINT UNSIGNED NULL,
   created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   INDEX idx_registrations_invited_by (invited_by_registration_id)
